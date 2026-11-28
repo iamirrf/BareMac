@@ -8,9 +8,15 @@ final class IconCache {
     static let shared = IconCache()
     private var cache: [String: NSImage] = [:]
 
+    /// Icons repeat a lot inside one scan, but a long session can walk
+    /// thousands of distinct paths. The cache stays small on purpose: when it
+    /// fills up it starts over instead of growing for the life of the app.
+    private static let limit = 256
+
     func icon(forPath path: String) -> NSImage {
         if let cached = cache[path] { return cached }
         let image = NSWorkspace.shared.icon(forFile: path)
+        if cache.count >= Self.limit { cache.removeAll() }
         cache[path] = image
         return image
     }
