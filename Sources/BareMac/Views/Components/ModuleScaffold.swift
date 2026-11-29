@@ -44,6 +44,7 @@ struct ModuleCopy {
 /// slot, the content (or an illustrated state), and the floating Move to Trash bar.
 struct ModuleScaffold<Accessory: View, Content: View>: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let module: Module
     let state: ModuleState
@@ -122,7 +123,7 @@ struct ModuleScaffold<Accessory: View, Content: View>: View {
                 .padding(.top, 8)
             }
         }
-        .animation(.snappy, value: model.clean.report?.batchID)
+        .animation(reduceMotion ? nil : .snappy, value: model.clean.report?.batchID)
         .navigationTitle(module.title)
         .toolbar {
             if module.canScan {
