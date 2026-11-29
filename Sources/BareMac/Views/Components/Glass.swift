@@ -130,8 +130,8 @@ struct Backdrop: View {
             ZStack {
                 Color(nsColor: .windowBackgroundColor)
                 RadialGradient(colors: [tint.opacity(strength), .clear], center: .topLeading, startRadius: 0, endRadius: 620)
-                RadialGradient(colors: [Color.purple.opacity(strength * 0.7), .clear], center: .topTrailing, startRadius: 0, endRadius: 520)
-                RadialGradient(colors: [Color.teal.opacity(strength * 0.6), .clear], center: .bottom, startRadius: 0, endRadius: 700)
+                RadialGradient(colors: [tint.opacity(strength * 0.7), .clear], center: .topTrailing, startRadius: 0, endRadius: 520)
+                RadialGradient(colors: [tint.opacity(strength * 0.6), .clear], center: .bottom, startRadius: 0, endRadius: 700)
             }
         }
     }
