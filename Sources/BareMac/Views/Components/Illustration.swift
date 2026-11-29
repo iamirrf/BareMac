@@ -39,8 +39,18 @@ struct Illustration: View {
         }
         .frame(width: 260, height: 190)
         .accessibilityHidden(true)
-        .onAppear {
-            guard !reduceMotion else { return }
+        .onAppear { updateFloating() }
+        .onChange(of: reduceMotion) { _, _ in updateFloating() }
+    }
+
+    /// Starts the gentle float, or stops it flat when Reduce Motion is on.
+    /// Runs on appear and whenever the setting changes, so turning Reduce
+    /// Motion on mid-session stops the satellites instead of leaving them
+    /// drifting until this view happens to be rebuilt.
+    private func updateFloating() {
+        if reduceMotion {
+            withAnimation(nil) { floating = false }
+        } else if !floating {
             withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) { floating = true }
         }
     }
