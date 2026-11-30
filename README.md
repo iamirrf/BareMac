@@ -4,11 +4,20 @@
 
 <h1 align="center">BareMac</h1>
 
-<p align="center"><b>The Mac cleaner that shows its work.</b><br>
-Free and open source · macOS 14 or later · Apple silicon and Intel</p>
+<p align="center">
+  <b>The Mac cleaner that shows its work.</b><br>
+  Free and open source · macOS 14 or later · Apple silicon and Intel
+</p>
 
 <p align="center">
-  <img src="website/assets/screens/overview.png" width="880" alt="BareMac's Overview: disk space measured live, what can be moved to the Trash, and the Trash's size">
+  <img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white" alt="macOS 14 or later">
+  <img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white" alt="Swift 6.0">
+  <img src="https://img.shields.io/badge/version-1.0.0-2f6fdb" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/network-zero-2ea44f" alt="Zero network activity">
+</p>
+
+<p align="center">
+  <img src="website/assets/screens/overview.png" width="880" alt="BareMac Overview: disk space measured live, what can be moved to the Trash, and the size of the Trash">
 </p>
 
 BareMac shows you exactly what is taking space on your Mac, explains every item in
@@ -17,94 +26,73 @@ shown, and everything it moves can be put back.
 
 ## The safety contract
 
-1. **Trash only.** BareMac never permanently deletes anything and never empties the Trash.
-2. **Zero network.** No analytics, no update checks, no license checks — not a single connection.
+BareMac is built on promises, and each one is enforced in code and proven by tests.
+
+1. **Trash only.** BareMac never permanently deletes anything, and it never empties the Trash.
+2. **Zero network.** No analytics, no update checks, no license checks. Not a single connection.
 3. **No privileges.** No helper tool, no `sudo`, nothing outside your own files.
 4. **Measured bytes only.** Every size comes from measuring the files. No estimates, no "junk found" theater.
 5. **Preview before action.** Nothing moves until you see the exact list and confirm. Every action is logged and can be restored.
 6. **Allowlist discipline.** BareMac only touches well-known, safe locations. Anything uncertain is shown as information only.
-7. **Honesty.** No "RAM booster", no fake optimization. If something can't be done safely and truthfully, it isn't in BareMac.
+7. **Honesty.** No "RAM booster", no fake optimization. If something cannot be done safely and truthfully, it is not in BareMac.
 
-Each promise is enforced in code and proven by tests — see [How BareMac stays safe](docs/safety.md).
+The details live in [How BareMac stays safe](docs/safety.md).
 
 ## What it does
 
 | Module | What you get |
 |--------|--------------|
-| **Overview** | Total, used, free and purgeable space, plus what BareMac suggests moving — all measured live. |
-| **System Junk** | Caches, logs and damaged settings in your Library; device backups (you pick); unused app languages (shown, never removed). |
-| **App Leftovers** | Files left by apps you already removed, matched by app ID and shown with the app's name. |
-| **Uninstaller** | Pick an app; see the app and every file it made; move them all to the Trash together. |
+| **Overview** | Total, used, free and purgeable space, plus what BareMac suggests moving, all measured live. |
+| **System Junk** | Caches, logs and damaged settings in your Library; device backups you pick; unused app languages, shown and never removed. |
+| **App Leftovers** | Files left behind by apps you already removed, matched by app ID and shown with the app's name. |
+| **Uninstaller** | Pick an app and see the app plus every file it made, then move them all to the Trash together. |
 | **Large & Old Files** | Your biggest files with last-opened dates, kinds and Quick Look. |
-| **Duplicates** | Byte-identical files (size → partial hash → full SHA-256). The newest copy always stays. |
-| **Trash** | What's in your Trash and how much it holds. View only. |
-| **Startup Items** | Background items in plain words, with on/off for your own via `launchctl`. |
-| **Space Map** | A treemap of your biggest folders, so you see where space goes. |
-| **History** | Every action BareMac took, with Put Back. |
+| **Duplicates** | Byte-identical files, found by size, then partial hash, then full SHA-256. The newest copy always stays. |
+| **Trash** | What is in your Trash and how much it holds. View only. |
+| **Startup Items** | Background items in plain words, with on and off switches for your own via `launchctl`. |
+| **Space Map** | A treemap of your biggest folders, so you can see where space goes. |
+| **History** | Every action BareMac took, each one with Put Back. |
 
 ## Screenshots
 
-<p align="center">
-  <img src="website/assets/screens/systemJunk.png" width="880" alt="System Junk: caches, logs and damaged settings, each measured with its exact path">
-</p>
-
-<p align="center">
-  <img src="website/assets/screens/spaceMap.png" width="880" alt="Space Map: a treemap of the biggest folders on the disk">
-</p>
-
-<p align="center">
-  <img src="website/assets/screens/uninstaller.png" width="880" alt="Uninstaller: an app together with every file it made, ready to move to the Trash">
-</p>
-
-## Install
-
-**Download:** get the latest `BareMac-<version>.dmg` from
-[Releases](https://github.com/iamirrf/BareMac/releases/latest), open it, and drag BareMac
-to Applications. Releases are signed with a Developer ID and notarized by Apple.
-
-**Homebrew:**
-
-```bash
-brew install --cask iamirrf/tap/baremac
-```
+<table>
+  <tr>
+    <td><img src="website/assets/screens/systemJunk.png" alt="System Junk: caches, logs and damaged settings, each measured with its exact path"></td>
+    <td><img src="website/assets/screens/spaceMap.png" alt="Space Map: a treemap of the biggest folders on the disk"></td>
+  </tr>
+  <tr>
+    <td><img src="website/assets/screens/uninstaller.png" alt="Uninstaller: an app together with every file it made, ready to move to the Trash"></td>
+    <td><img src="website/assets/screens/duplicates.png" alt="Duplicates: byte-identical files grouped together, with the newest copy kept"></td>
+  </tr>
+</table>
 
 ## Build from source
 
-Requirements: Xcode 26 or later (Swift 6.2+). The app runs on macOS 14 and later; Liquid
-Glass appears on macOS 26 and later.
+Requirements: Xcode 26 or later (Swift 6.2+). The app runs on macOS 14 and later, on
+Apple silicon and Intel. Liquid Glass appears on macOS 26 and later.
 
 ```bash
 git clone https://github.com/iamirrf/BareMac.git
 cd BareMac
-swift test                      # runs every scanner, engine and safety test
-Scripts/build-app.sh --adhoc    # builds dist/BareMac.app (ad-hoc signed)
-Scripts/audit.sh dist/BareMac.app   # binary-level safety audit
+swift test                    # every scanner, engine and safety test
+Scripts/build-app.sh --adhoc  # builds dist/BareMac.app, ad-hoc signed
 open dist/BareMac.app
 ```
 
+Add `--universal` to the build script for a combined Apple silicon and Intel build.
 You can also open `Package.swift` in Xcode and run the `BareMac` scheme.
-
-## BareMac vs CleanMyMac
-
-|  | BareMac | CleanMyMac |
-|--|---------|------------|
-| Price | Free | Paid (see [comparison](docs/comparison.md) for current plans) |
-| Source code | Open (MIT) | Closed |
-| Telemetry | None — the app makes no network connections | See [comparison](docs/comparison.md) |
-| What happens to removed files | Moved to the Trash; BareMac never empties it | See [comparison](docs/comparison.md) |
-| Undo | Put Back from History or the Trash | See [comparison](docs/comparison.md) |
-
-The full, sourced comparison — with the date it was checked — is in
-[docs/comparison.md](docs/comparison.md).
 
 ## Documentation
 
-- [How BareMac stays safe](docs/safety.md) — the contract, the code that keeps it, the tests that prove it
-- [How each scanner decides what's safe](docs/scanners.md)
-- [Architecture](docs/architecture.md)
-- [Releasing](docs/release.md)
-- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+- [How BareMac stays safe](docs/safety.md): the contract, the code that keeps it, the tests that prove it
+- [Architecture](docs/architecture.md): how the core engine and the app fit together
+
+## Contributing
+
+Issues and pull requests are welcome. If you are planning a bigger change, open an
+issue first so we can talk through the approach. Anything that touches files has to
+keep the safety contract above, and the tests have to prove it.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+BareMac is released under the MIT License.
