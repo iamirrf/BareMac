@@ -35,6 +35,8 @@ struct ConfirmSheet: View {
                 if let value { ProgressView(value: value) } else { ProgressView().progressViewStyle(.linear) }
             }
             .frame(width: 320)
+            .accessibilityLabel(title)
+            .accessibilityValue(detail)
             Text(detail).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(36)
