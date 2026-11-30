@@ -194,6 +194,8 @@ struct ModuleHeader<Accessory: View>: View {
 
 /// "2.31 GB" with the unit set a little smaller, animating between values.
 struct HeadlineNumber: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let headline: Headline
 
     var body: some View {
@@ -219,7 +221,7 @@ struct HeadlineNumber: View {
                     .contentTransition(.numericText())
             }
         }
-        .animation(.snappy, value: headline.bytes)
+        .animation(reduceMotion ? nil : .snappy, value: headline.bytes)
     }
 }
 
