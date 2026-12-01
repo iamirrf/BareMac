@@ -219,6 +219,8 @@ struct HeadlineNumber: View {
                     .font(.system(size: 40, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(text), \(headline.caption)")
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: headline.bytes)
