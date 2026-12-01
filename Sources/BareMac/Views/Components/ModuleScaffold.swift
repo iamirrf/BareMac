@@ -267,7 +267,7 @@ struct ScanningView: View {
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func counts(_ progress: ScanProgress) -> String {
