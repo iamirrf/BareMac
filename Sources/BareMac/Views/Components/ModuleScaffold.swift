@@ -247,6 +247,8 @@ struct ScanningView: View {
                 }
             }
             .frame(width: 340)
+            .accessibilityLabel("Scanning progress")
+            .accessibilityValue(progress?.fraction.map { "\(Int(($0 * 100).rounded())) percent" } ?? "In progress")
             if let progress {
                 Text(counts(progress))
                     .font(.callout)
