@@ -138,7 +138,8 @@ struct ItemRow: View {
     }
 
     private var accessibilityText: String {
-        var parts = [item.name, Format.spokenBytes(item.bytes), item.explanation]
+        let size = item.measurement.isComplete ? Format.spokenBytes(item.bytes) : "at least \(Format.spokenBytes(item.bytes)). Some files couldn't be read"
+        var parts = [item.name, size, item.explanation]
         if !item.isCleanable { parts.append("Information only. " + (item.infoReason ?? "")) }
         if let note = item.note { parts.append(note) }
         parts.append(isChecked ? "Included" : "Not included")
