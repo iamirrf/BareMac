@@ -261,6 +261,7 @@ struct ScanningView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(maxWidth: 460)
+                        .help(path)
                 }
             }
             Button("Stop", action: onStop)
