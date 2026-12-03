@@ -390,6 +390,7 @@ struct NoticeBanner: View {
             Spacer()
             Button(action: onClose) { Image(systemName: "xmark").font(.caption.weight(.bold)) }
                 .buttonStyle(.borderless)
+                .help("Dismiss")
                 .accessibilityLabel("Dismiss")
         }
         .padding(12)
