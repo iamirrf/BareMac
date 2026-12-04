@@ -177,6 +177,7 @@ private struct StartupRow: View {
                 }
                 Text(item.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 Text(item.label).font(.caption.monospaced()).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
+                .help(item.label)
                 if let note = item.managementNote {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
