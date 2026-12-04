@@ -158,6 +158,7 @@ private struct LargeFileNameCell: View {
         HStack(spacing: 8) {
             ItemIcon(url: row.file.item.url, size: 20)
             Text(row.name).lineLimit(1).truncationMode(.middle)
+                .help(row.file.item.url.path)
             if row.file.sharesStorage {
                 Tag(text: "Shares storage", tint: .blue)
                     .help("This file is an APFS clone. Moving it frees only \(Format.bytes(row.file.reclaimableBytes)).")
