@@ -216,6 +216,7 @@ private struct TopItemsList: View {
                     ItemIcon(url: child.url, size: 20)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(child.name).lineLimit(1).truncationMode(.middle)
+                        .help(child.url.path)
                         GeometryReader { geometry in
                             Capsule().fill(Color.accentColor.opacity(0.7))
                                 .frame(width: max(2, geometry.size.width * share(child)))
