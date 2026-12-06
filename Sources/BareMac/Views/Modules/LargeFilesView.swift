@@ -300,6 +300,7 @@ private struct DuplicateRow: View {
                         .font(.callout.monospaced())
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .help(file.item.url.deletingLastPathComponent().path)
                     if isKeeper { Tag(text: "Newest · keep", symbol: "star.fill", tint: .green) }
                     if file.sharesStorage { Tag(text: "Shares storage", tint: .blue) }
                 }
