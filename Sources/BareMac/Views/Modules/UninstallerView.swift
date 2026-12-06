@@ -25,8 +25,10 @@ struct UninstallerView: View {
                             ItemIcon(url: app.url, size: 28)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(app.name).lineLimit(1)
+                                    .help(app.name)
                                 Text(app.version.map { "Version \($0)" } ?? app.bundleIdentifier)
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    .help(app.bundleIdentifier)
                             }
                         }
                         .tag(app.id)
