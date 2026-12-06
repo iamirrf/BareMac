@@ -43,6 +43,7 @@ struct TrashView: View {
                                         Text(record.label).lineLimit(1)
                                         Text("From \(Format.path(record.originalPath, home: model.environment.home)) · \(Format.relative(record.date))")
                                             .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                            .help(record.originalPath)
                                     }
                                     Spacer()
                                     SizeLabel(bytes: record.bytes)
