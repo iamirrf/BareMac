@@ -100,6 +100,7 @@ private struct Breadcrumbs: View {
 /// A squarified treemap of the current folder's children. Folders open on click.
 struct TreemapView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let node: SpaceNode
 
     private static let palette: [Color] = [.blue, .teal, .green, .orange, .pink, .purple, .indigo, .mint, .cyan, .yellow]
@@ -135,7 +136,7 @@ struct TreemapView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .animation(.snappy, value: node.id)
+        .animation(reduceMotion ? nil : .snappy, value: node.id)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Map of \(node.name)")
     }
