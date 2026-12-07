@@ -192,7 +192,7 @@ private struct ModuleLine: View {
         }
         .buttonStyle(.plain)
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .accessibilityLabel("\(module.title), \(value.map(Format.spokenBytes) ?? "not measured")")
+        .accessibilityLabel("\(module.title), \(value.map(Format.spokenBytes) ?? (scanning ? "measuring" : "not measured"))")
         .accessibilityHint("Opens \(module.title)")
     }
 }
