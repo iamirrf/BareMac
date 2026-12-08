@@ -66,6 +66,7 @@ struct ConfirmSheet: View {
                             ItemIcon(url: line.entry.url, size: 22)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(line.entry.label).lineLimit(1)
+                                    .help(line.entry.label)
                                 Text(Format.path(line.entry.url, home: model.environment.home))
                                     .font(.caption.monospaced())
                                     .foregroundStyle(.secondary)
