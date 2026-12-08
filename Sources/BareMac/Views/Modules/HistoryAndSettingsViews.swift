@@ -71,7 +71,7 @@ private struct HistoryRow: View {
         HStack(spacing: 10) {
             ItemIcon(url: URL(filePath: status == .inTrash ? (record.trashedPath ?? record.originalPath) : record.originalPath), size: 24)
             VStack(alignment: .leading, spacing: 1) {
-                Text(record.label).lineLimit(1)
+                Text(record.label).lineLimit(1).help(record.label)
                 Text(Format.path(record.originalPath, home: model.environment.home))
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
