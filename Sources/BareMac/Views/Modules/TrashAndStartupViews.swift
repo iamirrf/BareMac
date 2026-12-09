@@ -65,6 +65,7 @@ struct TrashView: View {
                                     ItemIcon(url: item.url, size: 26)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(item.name).lineLimit(1)
+                                            .help(item.name)
                                         Text(Format.count(item.measurement.fileCount, "file")).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
