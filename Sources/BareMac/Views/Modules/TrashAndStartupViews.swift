@@ -41,6 +41,7 @@ struct TrashView: View {
                                     ItemIcon(url: URL(filePath: record.trashedPath ?? record.originalPath), size: 26)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(record.label).lineLimit(1)
+                                            .help(record.label)
                                         Text("From \(Format.path(record.originalPath, home: model.environment.home)) · \(Format.relative(record.date))")
                                             .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                                             .help(record.originalPath)
