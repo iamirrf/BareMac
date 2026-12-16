@@ -32,6 +32,8 @@ public enum RunningApps {
         return bundles
     }
 
+    /// Paths of every running process, read with `proc_listallpids` and
+    /// `proc_pidpath`. Read only and local: nothing here leaves the Mac.
     static func executablePaths() -> [String] {
         let estimated = proc_listallpids(nil, 0)
         guard estimated > 0 else { return [] }
@@ -73,6 +75,10 @@ public enum Permissions {
         return (try? FileManager.default.contentsOfDirectory(atPath: home.appending(path: ".Trash").path)) != nil
     }
 
+    // The three settings addresses below are fixed Apple deep links into
+    // System Settings. They are only ever opened on a user tap, and opening
+    // one changes nothing by itself: the user still grants or denies the
+    // permission on the page that appears. No network is involved.
     /// The System Settings page where the user can grant Full Disk Access.
     public static let fullDiskAccessSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
     /// The System Settings page for App Management (needed to move apps).
