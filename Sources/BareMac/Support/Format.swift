@@ -20,11 +20,15 @@ enum Format {
         value == 0 ? "0 bytes" : bytes(value)
     }
 
+    /// "1 item" or "3 items", with the number locale formatted.
+    /// Pass an explicit plural for words where adding "s" is wrong.
     static func count(_ value: Int, _ singular: String, _ plural: String? = nil) -> String {
         let number = value.formatted(.number)
         return "\(number) \(value == 1 ? singular : (plural ?? singular + "s"))"
     }
 
+    /// "just now" inside a minute, otherwise a full relative phrase
+    /// such as "2 hours ago". `now` is injectable so tests stay steady.
     static func relative(_ date: Date, now: Date = Date()) -> String {
         if abs(date.timeIntervalSince(now)) < 60 { return "just now" }
         let formatter = RelativeDateTimeFormatter()
@@ -32,18 +36,23 @@ enum Format {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
+    /// Abbreviated day only, such as "Dec 18, 2026", no time.
     static func day(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .omitted)
     }
 
+    /// Abbreviated day plus a shortened time, for detail rows.
     static func dateTime(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .shortened)
     }
 
+    /// Home relative path for display, so "/Users/name/Library" reads
+    /// as "~/Library". Both overloads share the one abbreviation rule.
     static func path(_ url: URL, home: URL) -> String {
         PathTools.abbreviated(url.path, home: home.path)
     }
 
+    /// The string form of the path overload above.
     static func path(_ path: String, home: URL) -> String {
         PathTools.abbreviated(path, home: home.path)
     }
