@@ -80,11 +80,20 @@ public enum Permissions {
     // one changes nothing by itself: the user still grants or denies the
     // permission on the page that appears. No network is involved.
     /// The System Settings page where the user can grant Full Disk Access.
-    public static let fullDiskAccessSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
+    public static let fullDiskAccessSettingsURL = settingsURL("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
     /// The System Settings page for App Management (needed to move apps).
-    public static let appManagementSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!
+    public static let appManagementSettingsURL = settingsURL("x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")
     /// The System Settings page that lists login items and background items.
-    public static let loginItemsSettingsURL = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!
+    public static let loginItemsSettingsURL = settingsURL("x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
+
+    /// Builds one of the fixed settings addresses above without a force
+    /// unwrap, the same pattern Links.swift uses. The strings are shipped in
+    /// the source and known to be valid, but if one is ever edited into an
+    /// invalid string the app should land on a harmless local file URL
+    /// instead of crashing before it can show anything.
+    private static func settingsURL(_ string: String) -> URL {
+        URL(string: string) ?? URL(fileURLWithPath: "/")
+    }
 }
 
 /// Space on the startup disk, straight from the volume.
