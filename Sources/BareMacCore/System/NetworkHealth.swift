@@ -136,7 +136,7 @@ public enum NetworkDoctor {
     @concurrent public static func diagnose() async -> NetworkDiagnosis {
         let wifi = WiFiStatus.current()
         let gateway = await defaultGateway()
-        async let router: PingResult? = gateway.map { await ping($0) } ?? nil
+        async let router: PingResult? = pingIfPresent(gateway)
         async let internet: PingResult? = ping(publicHost)
         async let dns: Double? = lookupMilliseconds(lookupName)
         let (routerResult, internetResult, dnsResult) = await (router, internet, dns)
@@ -161,6 +161,11 @@ public enum NetworkDoctor {
     static func defaultGateway() async -> String? {
         guard let output = try? await CommandRunner.run("/sbin/route", ["-n", "get", "default"], timeout: .seconds(5)) else { return nil }
         return parseGateway(output.text)
+    }
+
+    static func pingIfPresent(_ host: String?) async -> PingResult? {
+        guard let host else { return nil }
+        return await ping(host)
     }
 
     static func ping(_ host: String) async -> PingResult? {
