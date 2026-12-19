@@ -171,13 +171,16 @@ struct SignalBars: View {
         case .none: 0
         }
         let tint: Color = signal == .weak ? .orange : .accentColor
-        HStack(alignment: .bottom, spacing: 4) {
-            ForEach(0..<4, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                    .fill(index < filled ? AnyShapeStyle(tint) : AnyShapeStyle(.quaternary))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: CGFloat(index + 1) / 4 * 44)
+        GeometryReader { proxy in
+            HStack(alignment: .bottom, spacing: proxy.size.width * 0.08) {
+                ForEach(0..<4, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: proxy.size.width * 0.05, style: .continuous)
+                        .fill(index < filled ? AnyShapeStyle(tint) : AnyShapeStyle(.quaternary))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: CGFloat(index + 1) / 4 * proxy.size.height)
+                }
             }
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .accessibilityElement()
         .accessibilityLabel("Signal: \(signal.rawValue)")
