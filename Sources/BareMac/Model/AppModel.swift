@@ -34,6 +34,8 @@ final class AppModel {
     let monitor = SystemMonitor()
     let maintenance = MaintenanceStore()
     let protection = ProtectionStore()
+    let similarPhotos = SimilarPhotosStore()
+    let cloud = CloudStore()
     let maintenanceLog: MaintenanceLog
 
     @ObservationIgnored private var started = false
@@ -183,6 +185,10 @@ final class AppModel {
             largeFiles.scan(context)
         case .duplicates:
             duplicates.scan(context)
+        case .similarPhotos:
+            similarPhotos.scan(context)
+        case .cloud:
+            cloud.scan(context)
         case .spaceMap:
             spaceMap.scan(context)
         case .history:
@@ -204,6 +210,8 @@ final class AppModel {
         case .startupItems: startup.task.cancel()
         case .largeFiles: largeFiles.task.cancel()
         case .duplicates: duplicates.task.cancel()
+        case .similarPhotos: similarPhotos.task.cancel()
+        case .cloud: cloud.task.cancel()
         case .spaceMap: spaceMap.task.cancel()
         case .history: break
         }
@@ -223,6 +231,8 @@ final class AppModel {
         case .startupItems: startup.task.isRunning
         case .largeFiles: largeFiles.task.isRunning
         case .duplicates: duplicates.task.isRunning
+        case .similarPhotos: similarPhotos.task.isRunning
+        case .cloud: cloud.task.isRunning
         case .spaceMap: spaceMap.task.isRunning
         case .history: false
         }
@@ -241,6 +251,7 @@ final class AppModel {
         case .uninstaller: (uninstaller.checkedItems.count, uninstaller.checkedBytes)
         case .largeFiles: (largeFiles.checkedItems.count, largeFiles.checkedBytes)
         case .duplicates: (duplicates.checkedItems.count, duplicates.checkedBytes)
+        case .similarPhotos: (similarPhotos.checkedItems.count, similarPhotos.checkedBytes)
         default: (0, 0)
         }
     }
@@ -262,6 +273,7 @@ final class AppModel {
         case .uninstaller: request = uninstaller.request()
         case .largeFiles: request = largeFiles.request()
         case .duplicates: request = duplicates.request()
+        case .similarPhotos: request = similarPhotos.request()
         default: return
         }
         clean.begin(request, from: module, engine: engine) { [weak self] report in

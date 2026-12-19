@@ -15,6 +15,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     case startupItems
     case largeFiles
     case duplicates
+    case similarPhotos
+    case cloud
     case spaceMap
     case history
 
@@ -43,7 +45,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .protection: .protect
         case .memory, .maintenance, .startupItems: .speed
         case .uninstaller: .apps
-        case .largeFiles, .duplicates, .spaceMap: .files
+        case .largeFiles, .duplicates, .similarPhotos, .cloud, .spaceMap: .files
         case .history: .activity
         }
     }
@@ -63,6 +65,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .startupItems: "Startup Items"
         case .largeFiles: "Large & Old Files"
         case .duplicates: "Duplicates"
+        case .similarPhotos: "Similar Photos"
+        case .cloud: "iCloud Downloads"
         case .spaceMap: "Space Map"
         case .history: "History"
         }
@@ -83,6 +87,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .startupItems: "power"
         case .largeFiles: "doc.badge.clock"
         case .duplicates: "doc.on.doc"
+        case .similarPhotos: "photo.stack"
+        case .cloud: "icloud.and.arrow.up"
         case .spaceMap: "rectangle.split.3x3"
         case .history: "clock.arrow.circlepath"
         }
@@ -104,6 +110,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .startupItems: .green
         case .largeFiles: .purple
         case .duplicates: .pink
+        case .similarPhotos: .yellow
+        case .cloud: .cyan
         case .spaceMap: .cyan
         case .history: .brown
         }
@@ -125,6 +133,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .startupItems: "What starts when you log in, in plain words."
         case .largeFiles: "Your biggest files, and when you last opened them."
         case .duplicates: "Files with exactly the same content, byte for byte."
+        case .similarPhotos: "Photos that look alike: bursts, retakes and copies."
+        case .cloud: "iCloud Drive files stored on this Mac, ready to keep only in iCloud."
         case .spaceMap: "See which folders take the most space."
         case .history: "Everything BareMac moved, and a way to put it back."
         }
@@ -146,6 +156,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .startupItems: "6"
         case .largeFiles: "7"
         case .duplicates: "8"
+        case .similarPhotos: nil
+        case .cloud: nil
         case .spaceMap: "9"
         case .history: nil
         }
@@ -154,7 +166,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     /// Modules with a "Move to Trash" button.
     var canClean: Bool {
         switch self {
-        case .checkup, .systemJunk, .developer, .leftovers, .uninstaller, .largeFiles, .duplicates: true
+        case .checkup, .systemJunk, .developer, .leftovers, .uninstaller, .largeFiles, .duplicates, .similarPhotos: true
         default: false
         }
     }

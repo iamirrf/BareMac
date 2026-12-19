@@ -131,6 +131,8 @@ struct ModuleView: View {
         case .startupItems: StartupItemsView()
         case .largeFiles: LargeFilesView()
         case .duplicates: DuplicatesView()
+        case .similarPhotos: SimilarPhotosView()
+        case .cloud: CloudView()
         case .spaceMap: SpaceMapView()
         case .history: HistoryView()
         }

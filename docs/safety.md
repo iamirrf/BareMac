@@ -80,3 +80,30 @@ action log. Anything outside your home folder and the Applications folders is re
 - **App Management** (only when uninstalling). macOS asks before one app may move another.
 
 BareMac never asks for your password, and it has no helper tool or background process.
+
+## Advanced mode: the one deliberate exception
+
+Advanced mode is off until you turn it on in Settings › Advanced. It unlocks:
+
+| Task | What runs | Why it's safe enough to offer |
+|------|-----------|-------------------------------|
+| Flush DNS, rebuild Spotlight, thin local snapshots, repair home permissions, purge | A fixed command, as administrator | `AdminRunner` only accepts the commands built into `MaintenanceTask`; macOS's own password prompt appears every time; nothing is installed or left running. |
+| Clear font caches, delete old simulators | A fixed command, as you | Apple's own tools remove only their own caches. |
+| Empty the Trash | Finder's own Empty Trash, through AppleScript | BareMac still never deletes a file itself. |
+
+Every task shows its exact command before it runs and is recorded with its output in
+`~/Library/Application Support/BareMac/maintenance-log.jsonl`. The source tests allow
+administrator rights in `AdminRunner.swift` only, and starting programs in the
+launchctl wrapper and `CommandRunner.swift` only.
+
+## iCloud Downloads: freeing space without moving anything
+
+"Remove download" asks macOS to keep an iCloud Drive file only in iCloud
+(`FileManager.evictUbiquitousItem`). The file stays in Finder, in iCloud and on your other
+devices, and downloads again when you open it. Nothing is moved or deleted.
+
+## Read-only modules
+
+Memory, Protection and the menu bar panel only read: memory and processor numbers
+from the kernel, signatures from the Security framework, permissions from macOS's
+privacy database. Quit and Force Quit ask the app to quit, the same as the Dock does.
