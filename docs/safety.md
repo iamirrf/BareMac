@@ -107,3 +107,12 @@ devices, and downloads again when you open it. Nothing is moved or deleted.
 Memory, Protection and the menu bar panel only read: memory and processor numbers
 from the kernel, signatures from the Security framework, permissions from macOS's
 privacy database. Quit and Force Quit ask the app to quit, the same as the Dock does.
+
+## The network check
+
+BareMac makes no network connections on its own. The one exception is the
+network check on the Network screen (and the menu bar's Check Wi-Fi), which runs
+only when you press it. It pings your router and one public server (1.1.1.1)
+three times each with the system's `ping`, and times one name lookup of
+www.apple.com. Nothing about you is sent, and the result stays on your Mac.
+Restart Wi-Fi turns Wi-Fi off and on with `networksetup`; it needs no password.

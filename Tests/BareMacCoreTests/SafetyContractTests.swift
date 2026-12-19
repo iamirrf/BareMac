@@ -77,8 +77,12 @@ struct SafetyContractTests {
         let patterns = [#"URLSession"#, #"NSURLConnection"#, #"import\s+Network\b"#, #"NWConnection"#, #"NWPathMonitor"#,
                         #"CFSocket"#, #"CFStream"#, #"\bsocket\s*\("#, #"\bconnect\s*\("#, #"getaddrinfo"#,
                         #"URLRequest"#, #"WKWebView"#, #"import\s+WebKit\b"#, #"Data\(contentsOf:\s*URL\(string"#]
+        // The one exception: the network check times a single name lookup, and
+        // only when the user presses Check Connection.
+        let networkCheck = "BareMacCore/System/NetworkHealth.swift"
         for pattern in patterns {
-            #expect(Self.files(matching: pattern).isEmpty, "found \(pattern) in \(Self.files(matching: pattern))")
+            let found = Self.files(matching: pattern).filter { !($0 == networkCheck && pattern == #"getaddrinfo"#) }
+            #expect(found.isEmpty, "found \(pattern) in \(found)")
         }
         let webLinks = Self.files(matching: #"https?://"#).filter { $0 != "BareMac/Support/Links.swift" }
         #expect(webLinks.isEmpty, "web addresses may only appear in Links.swift (opened in the user's browser): \(webLinks)")
