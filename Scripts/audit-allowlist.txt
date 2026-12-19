@@ -1,0 +1,6 @@
+# Symbols the shipped binary may import. Every entry is a deliberate exception to the
+# safety contract and must be explained here. Format: kind:symbol
+#
+# Advanced mode (off by default) — Shredder overwrites a file, then unlinks it.
+delete:_unlink
+delete:_ftruncate

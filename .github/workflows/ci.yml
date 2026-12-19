@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Toolchain
+        run: |
+          ls /Applications | grep -i xcode || true
+          LATEST="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
+          xcodebuild -version
+          swift --version
+      - name: Test
+        run: swift test 2>&1 | tail -80
+        shell: bash -o pipefail {0}
+      - name: Build app
+        run: Scripts/build-app.sh --universal
+      - name: Audit
+        run: Scripts/audit.sh dist/BareMac.app
+      - name: Make DMG
+        run: Scripts/make-dmg.sh dist/BareMac.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BareMac-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
