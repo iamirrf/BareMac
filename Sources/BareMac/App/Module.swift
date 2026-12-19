@@ -8,6 +8,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     case leftovers
     case trash
     case uninstaller
+    case protection
     case memory
     case maintenance
     case startupItems
@@ -19,12 +20,13 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
 
     enum Section: String, CaseIterable, Identifiable {
-        case main, clean, speed, apps, files, activity
+        case main, clean, protect, speed, apps, files, activity
         var id: String { rawValue }
         var title: String? {
             switch self {
             case .main: nil
             case .clean: "Clean"
+            case .protect: "Protect"
             case .speed: "Speed"
             case .apps: "Apps"
             case .files: "Files"
@@ -37,6 +39,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: .main
         case .systemJunk, .developer, .leftovers, .trash: .clean
+        case .protection: .protect
         case .memory, .maintenance, .startupItems: .speed
         case .uninstaller: .apps
         case .largeFiles, .duplicates, .spaceMap: .files
@@ -52,6 +55,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "App Leftovers"
         case .trash: "Trash"
         case .uninstaller: "Uninstaller"
+        case .protection: "Protection"
         case .memory: "Memory"
         case .maintenance: "Maintenance"
         case .startupItems: "Startup Items"
@@ -70,6 +74,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "app.dashed"
         case .trash: "trash"
         case .uninstaller: "shippingbox.and.arrow.backward"
+        case .protection: "checkmark.shield"
         case .memory: "memorychip"
         case .maintenance: "wrench.and.screwdriver"
         case .startupItems: "power"
@@ -89,6 +94,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: .indigo
         case .trash: .gray
         case .uninstaller: .orange
+        case .protection: .red
         case .memory: .blue
         case .maintenance: .orange
         case .startupItems: .green
@@ -108,6 +114,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "Files left behind by apps you already removed."
         case .trash: "What's in your Trash. BareMac never empties it."
         case .uninstaller: "Remove an app together with every file it made."
+        case .protection: "Background items checked for the signs malware leaves, and app permissions."
         case .memory: "How hard macOS is working for memory, and which apps use it."
         case .maintenance: "Tasks that fix common slowdowns, each shown before it runs."
         case .startupItems: "What starts when you log in, in plain words."
@@ -127,6 +134,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "3"
         case .trash: "4"
         case .uninstaller: "5"
+        case .protection: nil
         case .memory: nil
         case .maintenance: nil
         case .startupItems: "6"

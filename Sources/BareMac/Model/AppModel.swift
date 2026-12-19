@@ -33,6 +33,7 @@ final class AppModel {
     let clean = CleanCoordinator()
     let monitor = SystemMonitor()
     let maintenance = MaintenanceStore()
+    let protection = ProtectionStore()
     let maintenanceLog: MaintenanceLog
 
     @ObservationIgnored private var started = false
@@ -116,6 +117,7 @@ final class AppModel {
     private func scanQuickModules() {
         junk.scan(context)
         developer.scan(context)
+        protection.scan(context)
         leftovers.scan(context)
         trash.scan(context)
         startup.scan(context)
@@ -160,6 +162,8 @@ final class AppModel {
                     self.uninstaller.rescan(self.context)
                 }
             }
+        case .protection:
+            protection.scan(context)
         case .memory:
             Task { await monitor.sample() }
         case .maintenance:
@@ -185,6 +189,7 @@ final class AppModel {
         case .leftovers: leftovers.task.cancel()
         case .trash: trash.task.cancel()
         case .uninstaller: uninstaller.footprint.cancel()
+        case .protection: protection.audit.cancel()
         case .memory, .maintenance: break
         case .startupItems: startup.task.cancel()
         case .largeFiles: largeFiles.task.cancel()
@@ -202,6 +207,7 @@ final class AppModel {
         case .leftovers: leftovers.task.isRunning || (inventory.isRunning && leftovers.task.value == nil)
         case .trash: trash.task.isRunning
         case .uninstaller: uninstaller.footprint.isRunning || inventory.isRunning
+        case .protection: protection.audit.isRunning
         case .memory, .maintenance: false
         case .startupItems: startup.task.isRunning
         case .largeFiles: largeFiles.task.isRunning

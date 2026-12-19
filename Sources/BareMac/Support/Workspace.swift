@@ -25,6 +25,13 @@ enum Workspace {
         openSettings(Permissions.loginItemsSettingsURL)
     }
 
+    /// One pane of Privacy & Security, for example "Privacy_Camera".
+    static func openPrivacySettings(anchor: String) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
+            openSettings(url)
+        }
+    }
+
     /// Opens one System Settings page. The three settings shortcuts above
     /// share this single path, so how a settings page opens lives in one place.
     private static func openSettings(_ url: URL) {
