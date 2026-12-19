@@ -1,4 +1,5 @@
 import BareMacCore
+import ServiceManagement
 import SwiftUI
 
 struct HistoryView: View {
@@ -101,10 +102,23 @@ private struct HistoryRow: View {
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(AppDelegate.menuBarKey) private var showsMenuBar = true
+    @AppStorage(AdvancedMode.key) private var advancedMode = false
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginError: String?
 
     var body: some View {
         TabView {
             Form {
+                Section("Menu bar") {
+                    Toggle("Show BareMac in the menu bar", isOn: $showsMenuBar)
+                    Text("A small panel with live storage, memory, processor, battery and network numbers. It reads them only while it's open.")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Toggle("Open BareMac when you log in", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
+                    if let loginError {
+                        Text(loginError).font(.callout).foregroundStyle(.red)
+                    }
+                }
                 Section("Large & Old Files") {
                     Picker("Show files bigger than", selection: Binding(get: { model.largeFiles.minimumMB }, set: { model.largeFiles.minimumMB = $0 })) {
                         ForEach(LargeFilesStore.thresholds, id: \.self) { Text(Format.bytes(Int64($0) * 1_000_000)).tag($0) }
@@ -137,7 +151,57 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .tabItem { Label("Privacy", systemImage: "hand.raised") }
+
+            Form {
+                Section("Always leave out") {
+                    if model.ignoreList.paths.isEmpty {
+                        Text("Nothing yet. Right-click an item and choose Always Leave Out.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    ForEach(model.ignoreList.paths, id: \.self) { path in
+                        HStack {
+                            Text(Format.path(path, home: model.environment.home)).lineLimit(1).truncationMode(.middle)
+                            Spacer()
+                            Button("Remove") { model.unignore(path) }.buttonStyle(.link)
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("Leave Out", systemImage: "eye.slash") }
+
+            Form {
+                Section {
+                    Toggle("Advanced mode", isOn: $advancedMode)
+                    Text(AdvancedMode.explanation)
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } footer: {
+                    Text("Off by default. Each Advanced task shows its exact command first, and macOS asks for your password for that one task. No helper tool stays installed.")
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("Advanced", systemImage: "wrench.and.screwdriver") }
         }
-        .frame(width: 520, height: 400)
+        .frame(width: 560, height: 460)
     }
+
+    private func setOpensAtLogin(_ isOn: Bool) {
+        do {
+            if isOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginError = nil
+        } catch {
+            loginError = "macOS didn't allow that: \(error.localizedDescription)"
+        }
+        opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+/// Advanced mode unlocks tasks that need your password or remove things for good.
+enum AdvancedMode {
+    static let key = "advancedMode"
+
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    static let explanation = "Turns on maintenance tasks that need your administrator password (flush DNS, rebuild the Spotlight index, remove local Time Machine snapshots), plus Empty Trash and the Shredder, which remove files for good."
 }

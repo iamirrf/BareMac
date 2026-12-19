@@ -27,11 +27,27 @@ struct BareMacApp: App {
             SettingsView()
                 .environment(model)
         }
+
+        MenuBarExtra(isInserted: $showsMenuBar) {
+            MenuBarPanel()
+                .environment(model)
+        } label: {
+            Image(systemName: "gauge.with.dots.needle.67percent")
+                .accessibilityLabel("BareMac")
+        }
+        .menuBarExtraStyle(.window)
     }
+
+    @AppStorage(AppDelegate.menuBarKey) private var showsMenuBar = true
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    static let menuBarKey = "showsMenuBar"
+
+    /// With the menu bar panel on, closing the window keeps BareMac in the menu bar.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !(UserDefaults.standard.object(forKey: Self.menuBarKey) as? Bool ?? true)
+    }
 }
 
 struct BareMacCommands: Commands {

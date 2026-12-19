@@ -6,6 +6,20 @@ enum Format {
     /// "2.31 GB"
     static func bytes(_ value: Int64) -> String { ByteText.string(value) }
 
+    /// 0.423 → "42%"
+    static func percent(_ fraction: Double) -> String {
+        fraction.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    /// 93_784 seconds → "1d 2h"; 4_000 → "1h 6m".
+    static func duration(_ seconds: TimeInterval) -> String {
+        let total = Int(max(0, seconds))
+        let days = total / 86_400, hours = (total % 86_400) / 3_600, minutes = (total % 3_600) / 60
+        if days > 0 { return "\(days)d \(hours)h" }
+        if hours > 0 { return "\(hours)h \(minutes)m" }
+        return "\(minutes)m"
+    }
+
     /// ("2.31", "GB") for big headline numbers.
     static func splitBytes(_ value: Int64) -> (number: String, unit: String) {
         let text = ByteText.string(value)

@@ -31,6 +31,7 @@ final class AppModel {
     let spaceMap = SpaceMapStore()
     let history = HistoryStore()
     let clean = CleanCoordinator()
+    let monitor = SystemMonitor()
 
     @ObservationIgnored private var started = false
 
@@ -156,6 +157,8 @@ final class AppModel {
                     self.uninstaller.rescan(self.context)
                 }
             }
+        case .memory:
+            Task { await monitor.sample() }
         case .startupItems:
             startup.scan(context)
         case .largeFiles:
@@ -177,6 +180,7 @@ final class AppModel {
         case .leftovers: leftovers.task.cancel()
         case .trash: trash.task.cancel()
         case .uninstaller: uninstaller.footprint.cancel()
+        case .memory: break
         case .startupItems: startup.task.cancel()
         case .largeFiles: largeFiles.task.cancel()
         case .duplicates: duplicates.task.cancel()
@@ -193,6 +197,7 @@ final class AppModel {
         case .leftovers: leftovers.task.isRunning || (inventory.isRunning && leftovers.task.value == nil)
         case .trash: trash.task.isRunning
         case .uninstaller: uninstaller.footprint.isRunning || inventory.isRunning
+        case .memory: false
         case .startupItems: startup.task.isRunning
         case .largeFiles: largeFiles.task.isRunning
         case .duplicates: duplicates.task.isRunning

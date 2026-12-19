@@ -8,6 +8,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     case leftovers
     case trash
     case uninstaller
+    case memory
     case startupItems
     case largeFiles
     case duplicates
@@ -17,12 +18,13 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
 
     enum Section: String, CaseIterable, Identifiable {
-        case main, clean, apps, files, activity
+        case main, clean, speed, apps, files, activity
         var id: String { rawValue }
         var title: String? {
             switch self {
             case .main: nil
             case .clean: "Clean"
+            case .speed: "Speed"
             case .apps: "Apps"
             case .files: "Files"
             case .activity: "Activity"
@@ -34,7 +36,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: .main
         case .systemJunk, .developer, .leftovers, .trash: .clean
-        case .uninstaller, .startupItems: .apps
+        case .memory, .startupItems: .speed
+        case .uninstaller: .apps
         case .largeFiles, .duplicates, .spaceMap: .files
         case .history: .activity
         }
@@ -48,6 +51,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "App Leftovers"
         case .trash: "Trash"
         case .uninstaller: "Uninstaller"
+        case .memory: "Memory"
         case .startupItems: "Startup Items"
         case .largeFiles: "Large & Old Files"
         case .duplicates: "Duplicates"
@@ -64,6 +68,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "app.dashed"
         case .trash: "trash"
         case .uninstaller: "shippingbox.and.arrow.backward"
+        case .memory: "memorychip"
         case .startupItems: "power"
         case .largeFiles: "doc.badge.clock"
         case .duplicates: "doc.on.doc"
@@ -81,6 +86,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: .indigo
         case .trash: .gray
         case .uninstaller: .orange
+        case .memory: .blue
         case .startupItems: .green
         case .largeFiles: .purple
         case .duplicates: .pink
@@ -98,6 +104,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "Files left behind by apps you already removed."
         case .trash: "What's in your Trash. BareMac never empties it."
         case .uninstaller: "Remove an app together with every file it made."
+        case .memory: "How hard macOS is working for memory, and which apps use it."
         case .startupItems: "What starts when you log in, in plain words."
         case .largeFiles: "Your biggest files, and when you last opened them."
         case .duplicates: "Files with exactly the same content, byte for byte."
@@ -115,6 +122,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .leftovers: "3"
         case .trash: "4"
         case .uninstaller: "5"
+        case .memory: nil
         case .startupItems: "6"
         case .largeFiles: "7"
         case .duplicates: "8"
