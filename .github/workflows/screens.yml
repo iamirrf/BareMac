@@ -1,0 +1,35 @@
+name: Screens
+
+on:
+  push:
+    branches: ["feature/**"]
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          LATEST="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
+      - name: Build debug app
+        run: swift build --product BareMac
+      - name: Demo home
+        run: Scripts/make-demo-home.sh "$RUNNER_TEMP/demo-home"
+      - name: Capture every screen (light and dark)
+        run: |
+          BIN="$(swift build --product BareMac --show-bin-path)/BareMac"
+          defaults write BareMac hasOnboarded -bool true
+          for look in light dark; do
+            BAREMAC_DEMO_HOME="$RUNNER_TEMP/demo-home" BAREMAC_SNAPSHOT_DIR="$PWD/screens" BAREMAC_APPEARANCE=$look \
+              timeout 300 "$BIN" || true
+          done
+          ls -l screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens/*.png
+          if-no-files-found: error
