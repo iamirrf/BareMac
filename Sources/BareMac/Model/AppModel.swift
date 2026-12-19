@@ -10,7 +10,7 @@ final class AppModel {
     let log: ActionLog
     let engine: FileEngine
 
-    var selection: Module = .overview
+    var selection: Module = .checkup
     private(set) var hasFullDiskAccess = false
     private(set) var disk: DiskSnapshot?
     private(set) var runningApps: Set<String> = []
@@ -127,6 +127,15 @@ final class AppModel {
 
     func scan(_ module: Module) {
         switch module {
+        case .checkup:
+            refreshDisk()
+            refreshPermissions()
+            maintenance.reload(log: maintenanceLog)
+            Task {
+                await refreshRunningApps()
+                await monitor.sample()
+                loadInventory { [weak self] in self?.scanQuickModules() }
+            }
         case .overview:
             refreshDisk()
             refreshPermissions()
@@ -183,7 +192,8 @@ final class AppModel {
 
     func stop(_ module: Module) {
         switch module {
-        case .overview: inventory.cancel(); junk.task.cancel(); leftovers.task.cancel(); trash.task.cancel()
+        case .checkup, .overview:
+            inventory.cancel(); junk.task.cancel(); developer.task.cancel(); leftovers.task.cancel(); trash.task.cancel(); protection.audit.cancel()
         case .systemJunk: junk.task.cancel()
         case .developer: developer.task.cancel()
         case .leftovers: leftovers.task.cancel()
@@ -201,6 +211,7 @@ final class AppModel {
 
     func isScanning(_ module: Module) -> Bool {
         switch module {
+        case .checkup: inventory.isRunning || junk.task.isRunning || developer.task.isRunning || leftovers.task.isRunning || protection.audit.isRunning
         case .overview: inventory.isRunning || junk.task.isRunning || leftovers.task.isRunning || trash.task.isRunning
         case .systemJunk: junk.task.isRunning
         case .developer: developer.task.isRunning
@@ -221,6 +232,9 @@ final class AppModel {
 
     func checked(for module: Module) -> (count: Int, bytes: Int64) {
         switch module {
+        case .checkup:
+            (junk.checkedItems.count + developer.checkedItems.count + leftovers.checkedItems.count,
+             junk.checkedBytes + developer.checkedBytes + leftovers.checkedBytes)
         case .systemJunk: (junk.checkedItems.count, junk.checkedBytes)
         case .developer: (developer.checkedItems.count, developer.checkedBytes)
         case .leftovers: (leftovers.checkedItems.count, leftovers.checkedBytes)
@@ -240,6 +254,8 @@ final class AppModel {
         guard canClean(module) else { return }
         let request: CleanRequest
         switch module {
+        case .checkup:
+            request = CleanRequest(origin: Module.checkup.title, entries: junk.request().entries + developer.request().entries + leftovers.request().entries)
         case .systemJunk: request = junk.request()
         case .developer: request = developer.request()
         case .leftovers: request = leftovers.request()
@@ -258,6 +274,8 @@ final class AppModel {
         refreshDisk()
         trash.scan(context)
         switch module {
+        case .checkup:
+            scan(.checkup)
         case .uninstaller:
             uninstaller.clearSelection()
             loadInventory { [weak self] in
@@ -294,7 +312,10 @@ final class AppModel {
 
     // MARK: Numbers for the sidebar and overview
 
-    /// What BareMac suggests moving from System Junk and App Leftovers, measured.
+    /// What the Check-up offers to move: suggested caches, logs, build data and leftovers.
+    var checkupSuggestedBytes: Int64 { suggestedBytes }
+
+    /// What BareMac suggests moving from System Junk, Developer & AI and App Leftovers, measured.
     var suggestedBytes: Int64 {
         (junk.result?.suggestedBytes ?? 0) + (developer.result?.suggestedBytes ?? 0) + (leftovers.result?.suggestedBytes ?? 0)
     }

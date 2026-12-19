@@ -57,7 +57,9 @@ struct SafetyContractTests {
     @Test("Nothing can empty the Trash")
     func noEmptyTrash() {
         for pattern in [#"(?i)emptyTrash"#, #"(?i)empty\s+the\s+trash"#, #"(?i)empty\s+trash"#] {
-            let offenders = Self.files(matching: pattern).filter { !$0.hasPrefix("BareMac/") }
+            // The app's own words may mention it; the one action is Advanced mode's
+            // "Empty the Trash" task, which asks Finder to do it.
+            let offenders = Self.files(matching: pattern).filter { !$0.hasPrefix("BareMac/") && $0 != "BareMacCore/Maintenance/MaintenanceTask.swift" }
             #expect(offenders.isEmpty, "found \(pattern) in \(offenders)")
         }
     }

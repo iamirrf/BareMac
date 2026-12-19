@@ -4,6 +4,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(OnboardingView.key) private var hasOnboarded = false
 
     var body: some View {
         NavigationSplitView {
@@ -14,6 +15,9 @@ struct RootView: View {
         }
         .sheet(isPresented: sheetBinding) {
             ConfirmSheet().environment(model)
+        }
+        .sheet(isPresented: Binding(get: { !hasOnboarded }, set: { _ in })) {
+            OnboardingView().environment(model)
         }
         .alert("BareMac couldn't do that", isPresented: errorBinding) {
             Button("OK") { model.clean.errorMessage = nil }
@@ -114,6 +118,7 @@ struct ModuleView: View {
 
     var body: some View {
         switch module {
+        case .checkup: CheckupView()
         case .overview: OverviewView()
         case .systemJunk: SystemJunkView()
         case .developer: DeveloperView()

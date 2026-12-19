@@ -5,7 +5,7 @@ import Foundation
 public struct MaintenanceTask: Sendable, Hashable, Identifiable {
     public enum ID: String, Sendable, CaseIterable, Codable, Hashable {
         case reregisterApps, resetQuickLook, clearFontCaches, deleteUnavailableSimulators
-        case flushDNS, reindexSpotlight, thinSnapshots, repairHomePermissions, purgeMemory
+        case flushDNS, reindexSpotlight, thinSnapshots, repairHomePermissions, purgeMemory, emptyTrash
     }
 
     public let id: ID
@@ -88,6 +88,14 @@ public struct MaintenanceTask: Sendable, Hashable, Identifiable {
                 whenToRun: "You get “permission denied” in your own folders, or apps can't save settings.",
                 executable: "/usr/sbin/diskutil", arguments: ["resetUserPermissions", "/", String(userID)],
                 needsAdmin: true, isAdvanced: true, symbol: "lock.rotation", caution: nil
+            ),
+            MaintenanceTask(
+                id: .emptyTrash, title: "Empty the Trash",
+                summary: "Asks Finder to empty your Trash, the same as Finder › Empty Trash. This is the moment the space comes back, and it removes everything there for good.",
+                whenToRun: "You've checked what's in the Trash and want the space back.",
+                executable: "/usr/bin/osascript", arguments: ["-e", "tell application \"Finder\" to empty trash"],
+                needsAdmin: false, isAdvanced: true, symbol: "trash.slash",
+                caution: "Everything in the Trash is removed for good, including items BareMac moved there, so Put Back stops working for them. macOS may ask once whether BareMac may control Finder."
             ),
             MaintenanceTask(
                 id: .purgeMemory, title: "Purge disk cache from memory",

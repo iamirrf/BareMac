@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Every screen in the sidebar.
 enum Module: String, CaseIterable, Identifiable, Hashable {
+    case checkup
     case overview
     case systemJunk
     case developer
@@ -37,7 +38,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
     var section: Section {
         switch self {
-        case .overview: .main
+        case .checkup, .overview: .main
         case .systemJunk, .developer, .leftovers, .trash: .clean
         case .protection: .protect
         case .memory, .maintenance, .startupItems: .speed
@@ -49,6 +50,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
+        case .checkup: "Check-up"
         case .overview: "Overview"
         case .systemJunk: "System Junk"
         case .developer: "Developer & AI"
@@ -68,6 +70,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
     var symbol: String {
         switch self {
+        case .checkup: "heart.text.square"
         case .overview: "internaldrive"
         case .systemJunk: "tray.full"
         case .developer: "hammer"
@@ -88,6 +91,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     /// A tint used only for illustrations, never for controls (controls follow the system accent).
     var tint: Color {
         switch self {
+        case .checkup: .pink
         case .overview: .blue
         case .systemJunk: .teal
         case .developer: .mint
@@ -108,6 +112,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     /// One plain sentence that says what the screen is for.
     var tagline: String {
         switch self {
+        case .checkup: "Your Mac's health and everything worth doing, in one look."
         case .overview: "Your disk at a glance, measured live."
         case .systemJunk: "Caches, logs and damaged settings that apps rebuild on their own."
         case .developer: "Build data, package caches, app web caches and local AI models."
@@ -128,6 +133,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     /// ⌘1 … ⌘9 and ⌘0.
     var shortcut: KeyEquivalent? {
         switch self {
+        case .checkup: "0"
         case .overview: "1"
         case .systemJunk: "2"
         case .developer: nil
@@ -141,14 +147,14 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .largeFiles: "7"
         case .duplicates: "8"
         case .spaceMap: "9"
-        case .history: "0"
+        case .history: nil
         }
     }
 
     /// Modules with a "Move to Trash" button.
     var canClean: Bool {
         switch self {
-        case .systemJunk, .developer, .leftovers, .uninstaller, .largeFiles, .duplicates: true
+        case .checkup, .systemJunk, .developer, .leftovers, .uninstaller, .largeFiles, .duplicates: true
         default: false
         }
     }

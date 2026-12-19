@@ -36,22 +36,35 @@ BareMac is built on promises, and each one is enforced in code and proven by tes
 6. **Allowlist discipline.** BareMac only touches well-known, safe locations. Anything uncertain is shown as information only.
 7. **Honesty.** No "RAM booster", no fake optimization. If something cannot be done safely and truthfully, it is not in BareMac.
 
+**Advanced mode** (off by default, in Settings) is the one deliberate exception. It
+unlocks maintenance tasks that need your administrator password (flush DNS, rebuild
+Spotlight, thin local Time Machine snapshots, repair home permissions, purge) and
+Empty the Trash. Each shows its exact command first; macOS asks for the password for
+that one run through its own prompt, and nothing stays installed. The source tests
+allow administrator rights in exactly one file, `AdminRunner.swift`.
+
 The details live in [How BareMac stays safe](docs/safety.md).
 
 ## What it does
 
 | Module | What you get |
 |--------|--------------|
+| **Check-up** | A health score out of 100 with a published formula, every reason it lost points, and everything worth doing in one Move to Trash. |
 | **Overview** | Total, used, free and purgeable space, plus what BareMac suggests moving, all measured live. |
 | **System Junk** | Caches, logs and damaged settings in your Library; device backups you pick; unused app languages, shown and never removed. |
+| **Developer & AI** | Xcode build data, device support files, simulator caches, npm, pnpm, Bun, Gradle, Cargo, Go and pub caches, web caches of Chromium-based apps, and Ollama, Hugging Face, LM Studio and Whisper models (never pre-selected). |
 | **App Leftovers** | Files left behind by apps you already removed, matched by app ID and shown with the app's name. |
 | **Uninstaller** | Pick an app and see the app plus every file it made, then move them all to the Trash together. |
 | **Large & Old Files** | Your biggest files with last-opened dates, kinds and Quick Look. |
 | **Duplicates** | Byte-identical files, found by size, then partial hash, then full SHA-256. The newest copy always stays. |
 | **Trash** | What is in your Trash and how much it holds. View only. |
+| **Protection** | Every background item checked for who signed it and for the signs malware and adware leave; which apps can use your camera, microphone, screen and files. |
+| **Memory** | Memory pressure, a breakdown, swap, a ten-minute chart and the heaviest apps with Quit. No fake "free RAM" button. |
+| **Maintenance** | Explained tasks with their exact commands and a log of every run. |
 | **Startup Items** | Background items in plain words, with on and off switches for your own via `launchctl`. |
 | **Space Map** | A treemap of your biggest folders, so you can see where space goes. |
 | **History** | Every action BareMac took, each one with Put Back. |
+| **Menu bar** | Live storage, memory, processor, battery and network tiles, sampled only while the panel is open. |
 
 ## Screenshots
 
