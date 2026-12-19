@@ -16,9 +16,12 @@ final class AppModel {
     private(set) var runningApps: Set<String> = []
     /// A short message shown after restoring, for example "Put back 3 items."
     var notice: String?
+    /// Paths the user asked every scan to leave out.
+    private(set) var ignoreList: IgnoreList
 
     let inventory = ScanTask<AppInventory>()
     let junk = SystemJunkStore()
+    let developer = DeveloperStore()
     let leftovers = LeftoversStore()
     let uninstaller = UninstallerStore()
     let largeFiles = LargeFilesStore()
@@ -44,12 +47,24 @@ final class AppModel {
         policy = SafetyPolicy(environment: environment)
         log = ActionLog(fileURL: ActionLog.defaultURL(home: environment.home))
         engine = FileEngine(policy: policy, log: log)
+        ignoreList = IgnoreList.load(from: IgnoreList.defaultURL(home: environment.home))
+    }
+
+    func ignore(_ url: URL) {
+        ignoreList.add(url)
+        try? ignoreList.save(to: IgnoreList.defaultURL(home: environment.home))
+    }
+
+    func unignore(_ path: String) {
+        ignoreList.remove(path)
+        try? ignoreList.save(to: IgnoreList.defaultURL(home: environment.home))
     }
 
     var context: ScanContext {
         ScanContext(
             environment: environment, policy: policy, inventory: inventory.value,
-            runningApps: runningApps, hasFullDiskAccess: hasFullDiskAccess, log: log
+            runningApps: runningApps, hasFullDiskAccess: hasFullDiskAccess, log: log,
+            ignored: ignoreList
         )
     }
 
@@ -96,6 +111,7 @@ final class AppModel {
 
     private func scanQuickModules() {
         junk.scan(context)
+        developer.scan(context)
         leftovers.scan(context)
         trash.scan(context)
         startup.scan(context)
@@ -116,6 +132,14 @@ final class AppModel {
             Task {
                 await refreshRunningApps()
                 junk.scan(context)
+            }
+        case .developer:
+            Task {
+                await refreshRunningApps()
+                loadInventory { [weak self] in
+                    guard let self else { return }
+                    self.developer.scan(self.context)
+                }
             }
         case .leftovers:
             loadInventory { [weak self] in
@@ -149,6 +173,7 @@ final class AppModel {
         switch module {
         case .overview: inventory.cancel(); junk.task.cancel(); leftovers.task.cancel(); trash.task.cancel()
         case .systemJunk: junk.task.cancel()
+        case .developer: developer.task.cancel()
         case .leftovers: leftovers.task.cancel()
         case .trash: trash.task.cancel()
         case .uninstaller: uninstaller.footprint.cancel()
@@ -164,6 +189,7 @@ final class AppModel {
         switch module {
         case .overview: inventory.isRunning || junk.task.isRunning || leftovers.task.isRunning || trash.task.isRunning
         case .systemJunk: junk.task.isRunning
+        case .developer: developer.task.isRunning
         case .leftovers: leftovers.task.isRunning || (inventory.isRunning && leftovers.task.value == nil)
         case .trash: trash.task.isRunning
         case .uninstaller: uninstaller.footprint.isRunning || inventory.isRunning
@@ -180,6 +206,7 @@ final class AppModel {
     func checked(for module: Module) -> (count: Int, bytes: Int64) {
         switch module {
         case .systemJunk: (junk.checkedItems.count, junk.checkedBytes)
+        case .developer: (developer.checkedItems.count, developer.checkedBytes)
         case .leftovers: (leftovers.checkedItems.count, leftovers.checkedBytes)
         case .uninstaller: (uninstaller.checkedItems.count, uninstaller.checkedBytes)
         case .largeFiles: (largeFiles.checkedItems.count, largeFiles.checkedBytes)
@@ -198,6 +225,7 @@ final class AppModel {
         let request: CleanRequest
         switch module {
         case .systemJunk: request = junk.request()
+        case .developer: request = developer.request()
         case .leftovers: request = leftovers.request()
         case .uninstaller: request = uninstaller.request()
         case .largeFiles: request = largeFiles.request()
@@ -252,12 +280,13 @@ final class AppModel {
 
     /// What BareMac suggests moving from System Junk and App Leftovers, measured.
     var suggestedBytes: Int64 {
-        (junk.result?.suggestedBytes ?? 0) + (leftovers.result?.suggestedBytes ?? 0)
+        (junk.result?.suggestedBytes ?? 0) + (developer.result?.suggestedBytes ?? 0) + (leftovers.result?.suggestedBytes ?? 0)
     }
 
     func badge(for module: Module) -> String? {
         switch module {
         case .systemJunk: junk.result.map { Format.bytes($0.suggestedBytes) }
+        case .developer: developer.result.flatMap { $0.cleanableBytes > 0 ? Format.bytes($0.suggestedBytes) : nil }
         case .leftovers: leftovers.result.flatMap { $0.cleanableBytes > 0 ? Format.bytes($0.cleanableBytes) : nil }
         case .trash: trash.result.flatMap { $0.isReadable && $0.total.allocatedBytes > 0 ? Format.bytes($0.total.allocatedBytes) : nil }
         case .largeFiles: largeFiles.result.flatMap { $0.files.isEmpty ? nil : Format.bytes($0.totalBytes) }

@@ -91,4 +91,5 @@ struct ScanContext: Sendable {
     let runningApps: Set<String>
     let hasFullDiskAccess: Bool
     let log: ActionLog
+    let ignored: IgnoreList
 }

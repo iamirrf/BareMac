@@ -63,6 +63,33 @@ final class SystemJunkStore: Checklist {
     }
 }
 
+// MARK: - Developer & AI
+
+@MainActor @Observable
+final class DeveloperStore: Checklist {
+    let task = ScanTask<DeveloperJunkResult>()
+    var checked: Set<String> = []
+
+    var result: DeveloperJunkResult? { task.value }
+    var items: [FoundItem] { result?.allItems ?? [] }
+    var checkedItems: [FoundItem] { items.filter { isChecked($0) } }
+    var checkedBytes: Int64 { checkedItems.totalBytes }
+
+    func scan(_ context: ScanContext) {
+        let scanner = DeveloperJunkScanner(
+            environment: context.environment, policy: context.policy, inventory: context.inventory,
+            runningBundleIdentifiers: context.runningApps, ignored: context.ignored
+        )
+        task.run({ progress in try await scanner.scan(progress: progress) }) { [weak self] result in
+            self?.checkSuggested(in: result.allItems)
+        }
+    }
+
+    func request() -> CleanRequest {
+        CleanRequest(origin: Module.developer.title, entries: checkedItems.map(CleanRequest.Entry.init))
+    }
+}
+
 // MARK: - App Leftovers
 
 @MainActor @Observable

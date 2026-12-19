@@ -4,6 +4,7 @@ import SwiftUI
 enum Module: String, CaseIterable, Identifiable, Hashable {
     case overview
     case systemJunk
+    case developer
     case leftovers
     case trash
     case uninstaller
@@ -32,7 +33,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     var section: Section {
         switch self {
         case .overview: .main
-        case .systemJunk, .leftovers, .trash: .clean
+        case .systemJunk, .developer, .leftovers, .trash: .clean
         case .uninstaller, .startupItems: .apps
         case .largeFiles, .duplicates, .spaceMap: .files
         case .history: .activity
@@ -43,6 +44,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Overview"
         case .systemJunk: "System Junk"
+        case .developer: "Developer & AI"
         case .leftovers: "App Leftovers"
         case .trash: "Trash"
         case .uninstaller: "Uninstaller"
@@ -58,6 +60,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "internaldrive"
         case .systemJunk: "tray.full"
+        case .developer: "hammer"
         case .leftovers: "app.dashed"
         case .trash: "trash"
         case .uninstaller: "shippingbox.and.arrow.backward"
@@ -74,6 +77,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: .blue
         case .systemJunk: .teal
+        case .developer: .mint
         case .leftovers: .indigo
         case .trash: .gray
         case .uninstaller: .orange
@@ -90,6 +94,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Your disk at a glance, measured live."
         case .systemJunk: "Caches, logs and damaged settings that apps rebuild on their own."
+        case .developer: "Build data, package caches, app web caches and local AI models."
         case .leftovers: "Files left behind by apps you already removed."
         case .trash: "What's in your Trash. BareMac never empties it."
         case .uninstaller: "Remove an app together with every file it made."
@@ -106,6 +111,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "1"
         case .systemJunk: "2"
+        case .developer: nil
         case .leftovers: "3"
         case .trash: "4"
         case .uninstaller: "5"
@@ -120,7 +126,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     /// Modules with a "Move to Trash" button.
     var canClean: Bool {
         switch self {
-        case .systemJunk, .leftovers, .uninstaller, .largeFiles, .duplicates: true
+        case .systemJunk, .developer, .leftovers, .uninstaller, .largeFiles, .duplicates: true
         default: false
         }
     }

@@ -21,6 +21,9 @@ public enum CleanCategory: String, Sendable, Codable, CaseIterable, Hashable {
     case appBundle
     /// A regular file the user picked in their home folder (large files, duplicates).
     case userFile
+    /// Build data, package caches, Chromium app caches and AI models in a known
+    /// developer folder (see `DeveloperZone`).
+    case developerCache
     /// Shown so you know where space goes; the allowlist refuses to move it, always.
     case informationOnly
 
@@ -35,6 +38,7 @@ public enum CleanCategory: String, Sendable, Codable, CaseIterable, Hashable {
         case .appFile: "App file"
         case .appBundle: "App"
         case .userFile: "File"
+        case .developerCache: "Developer file"
         case .informationOnly: "Information"
         }
     }

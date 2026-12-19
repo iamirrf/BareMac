@@ -148,6 +148,7 @@ private struct ReclaimableCard: View {
             }
             VStack(spacing: 6) {
                 ModuleLine(module: .systemJunk, value: model.junk.result?.suggestedBytes, scanning: model.junk.task.isRunning)
+                ModuleLine(module: .developer, value: model.developer.result?.suggestedBytes, scanning: model.developer.task.isRunning)
                 ModuleLine(module: .leftovers, value: model.leftovers.result?.suggestedBytes, scanning: model.leftovers.task.isRunning || (model.inventory.isRunning && model.leftovers.result == nil))
             }
             Text("Every number here was measured on your Mac just now. Nothing moves until you review the list and confirm.")

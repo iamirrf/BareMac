@@ -116,6 +116,7 @@ struct ModuleView: View {
         switch module {
         case .overview: OverviewView()
         case .systemJunk: SystemJunkView()
+        case .developer: DeveloperView()
         case .leftovers: LeftoversView()
         case .trash: TrashView()
         case .uninstaller: UninstallerView()
