@@ -12,7 +12,7 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         case .checkup: [.checkup]
         case .cleanup: [.systemJunk, .developer, .leftovers, .trash]
         case .protection: [.protection]
-        case .speed: [.memory, .maintenance, .startupItems]
+        case .speed: [.memory, .network, .battery, .maintenance, .startupItems]
         case .apps: [.uninstaller]
         case .files: [.overview, .largeFiles, .duplicates, .similarPhotos, .cloud, .spaceMap]
         case .history: [.history]

@@ -25,6 +25,14 @@ enum Workspace {
         openSettings(Permissions.loginItemsSettingsURL)
     }
 
+    static func openBatterySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") { openSettings(url) }
+    }
+
+    static func openWiFiSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.wifi-settings-extension") { openSettings(url) }
+    }
+
     /// One pane of Privacy & Security, for example "Privacy_Camera".
     static func openPrivacySettings(anchor: String) {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {

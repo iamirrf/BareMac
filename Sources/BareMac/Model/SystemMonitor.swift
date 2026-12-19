@@ -33,6 +33,8 @@ final class SystemMonitor {
     private(set) var battery: BatteryStats?
     private(set) var uptime: TimeInterval?
     private(set) var thermalState: ProcessInfo.ThermalState = .nominal
+    private(set) var wifi: WiFiStatus?
+    private(set) var lowPowerMode = PowerState.isLowPowerModeOn
     private(set) var apps: [AppRow] = []
     private(set) var history: [Point] = []
     private(set) var lastSample: Date?
@@ -76,6 +78,7 @@ final class SystemMonitor {
         let battery: BatteryStats?
         let uptime: TimeInterval?
         let apps: [AppUsage]?
+        let wifi: WiFiStatus?
     }
 
     func sample() async {
@@ -88,7 +91,8 @@ final class SystemMonitor {
                 network: NetworkCounters.current(),
                 battery: BatteryStats.current(),
                 uptime: MachineInfo.uptime(),
-                apps: includeApps ? ProcessUsage.byApp() : nil
+                apps: includeApps ? ProcessUsage.byApp() : nil,
+                wifi: WiFiStatus.current()
             )
         }.value
         apply(reading, at: Date())
@@ -99,6 +103,8 @@ final class SystemMonitor {
         battery = reading.battery
         uptime = reading.uptime
         thermalState = MachineInfo.thermalState
+        wifi = reading.wifi
+        lowPowerMode = PowerState.isLowPowerModeOn
 
         if let ticks = reading.ticks {
             if let previousTicks { cpuLoad = ticks.load(since: previousTicks) }
@@ -147,6 +153,11 @@ final class SystemMonitor {
     /// Asks the app to quit, the same as choosing Quit in it. It may ask to save work.
     func quit(_ row: AppRow) {
         runningApplication(for: row)?.terminate()
+    }
+
+    /// The apps using the most processor right now: what drains the battery.
+    var energyHogs: [AppRow] {
+        apps.filter { $0.cpu >= 0.05 }.sorted { $0.cpu > $1.cpu }
     }
 
     /// Ends the app at once. Unsaved work in it is lost; the caller confirms first.

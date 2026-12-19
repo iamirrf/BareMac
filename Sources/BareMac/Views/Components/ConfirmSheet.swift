@@ -24,7 +24,7 @@ struct ConfirmSheet: View {
             }
         }
         .frame(width: 620)
-        .frame(minHeight: 260, maxHeight: 680)
+        .frame(minHeight: 260, idealHeight: 640, maxHeight: 760)
         .interactiveDismissDisabled(clean.stage != .confirming)
     }
 
@@ -104,7 +104,7 @@ struct ConfirmSheet: View {
             }
         }
         .listStyle(.inset(alternatesRowBackgrounds: true))
-        .frame(minHeight: 160)
+        .frame(minHeight: 300)
 
         HStack {
             Spacer()

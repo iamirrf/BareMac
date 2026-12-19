@@ -185,6 +185,8 @@ struct ModuleView: View {
         case .uninstaller: UninstallerView()
         case .protection: ProtectionView()
         case .memory: MemoryView()
+        case .network: NetworkView()
+        case .battery: BatteryView()
         case .maintenance: MaintenanceView()
         case .startupItems: StartupItemsView()
         case .largeFiles: LargeFilesView()

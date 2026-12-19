@@ -6,7 +6,19 @@ public struct MaintenanceTask: Sendable, Hashable, Identifiable {
     public enum ID: String, Sendable, CaseIterable, Codable, Hashable {
         case reregisterApps, resetQuickLook, clearFontCaches, deleteUnavailableSimulators
         case flushDNS, reindexSpotlight, thinSnapshots, repairHomePermissions, purgeMemory, emptyTrash
+        case restartWiFi, lowPowerOn, lowPowerOff
     }
+
+    /// The script behind Restart Wi-Fi. It finds the Wi-Fi port itself, so the
+    /// command stays a constant: nothing from outside is spliced into it.
+    static let restartWiFiScript = """
+    dev=$(/usr/sbin/networksetup -listallhardwareports | /usr/bin/awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
+    [ -n "$dev" ] || { echo "This Mac has no Wi-Fi."; exit 1; }
+    /usr/sbin/networksetup -setairportpower "$dev" off || exit 1
+    /bin/sleep 2
+    /usr/sbin/networksetup -setairportpower "$dev" on || exit 1
+    echo "Wi-Fi ($dev) turned off and on again. It reconnects to your usual network in a few seconds."
+    """
 
     public let id: ID
     public let title: String
@@ -30,6 +42,28 @@ public struct MaintenanceTask: Sendable, Hashable, Identifiable {
 
     public static func all(userID: uid_t = getuid()) -> [MaintenanceTask] {
         [
+            MaintenanceTask(
+                id: .restartWiFi, title: "Restart Wi-Fi",
+                summary: "Turns Wi-Fi off and on again. Your Mac reconnects to its usual network and gets fresh settings from the router.",
+                whenToRun: "Pages stall, the connection drops, or the network check says the router isn't answering.",
+                executable: "/bin/sh", arguments: ["-c", restartWiFiScript],
+                needsAdmin: false, isAdvanced: false, symbol: "wifi.exclamationmark",
+                caution: "You're offline for about five seconds."
+            ),
+            MaintenanceTask(
+                id: .lowPowerOn, title: "Turn on Low Power Mode",
+                summary: "Makes macOS save energy: the processor runs slower and background work waits. The same switch as in System Settings › Battery.",
+                whenToRun: "You need the battery to last, for example on a flight.",
+                executable: "/usr/bin/pmset", arguments: ["-a", "lowpowermode", "1"],
+                needsAdmin: true, isAdvanced: true, symbol: "battery.25percent", caution: nil
+            ),
+            MaintenanceTask(
+                id: .lowPowerOff, title: "Turn off Low Power Mode",
+                summary: "Returns the Mac to full speed.",
+                whenToRun: "You're back on power or need full performance.",
+                executable: "/usr/bin/pmset", arguments: ["-a", "lowpowermode", "0"],
+                needsAdmin: true, isAdvanced: true, symbol: "battery.100percent", caution: nil
+            ),
             MaintenanceTask(
                 id: .reregisterApps, title: "Refresh the app list",
                 summary: "Asks macOS to re-read every installed app, so Open With menus and file icons are right again.",
@@ -99,7 +133,7 @@ public struct MaintenanceTask: Sendable, Hashable, Identifiable {
             ),
             MaintenanceTask(
                 id: .purgeMemory, title: "Purge disk cache from memory",
-                summary: "Drops the files macOS keeps cached in memory. It doesn't make apps use less memory; macOS would give this memory back on its own when needed.",
+                summary: "Drops the files macOS keeps cached in memory. Honest note: it doesn't make apps use less memory, and macOS gives this memory back on its own when an app needs it.",
                 whenToRun: "Rarely: only to measure memory from a clean start.",
                 executable: "/usr/sbin/purge", arguments: [],
                 needsAdmin: true, isAdvanced: true, symbol: "memorychip",

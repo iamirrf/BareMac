@@ -11,6 +11,12 @@ struct CheckupView: View {
         let scanning = model.isScanning(.checkup)
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                if let report = model.clean.report, model.clean.reportModule == .checkup {
+                    ResultBanner(report: report)
+                }
+                if let notice = model.notice {
+                    NoticeBanner(text: notice) { model.notice = nil }
+                }
                 HStack(alignment: .center, spacing: 32) {
                     StorageRing(disk: model.disk)
                         .frame(width: 168, height: 168)

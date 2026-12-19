@@ -11,7 +11,7 @@ struct HistoryView: View {
         ModuleScaffold(
             module: .history,
             state: batches.isEmpty ? .empty : .content,
-            headline: Headline(bytes: nil, text: "\(batches.count)", caption: "actions, written to a plain-text log you can read. Put anything back with one click."),
+            headline: Headline(bytes: nil, text: Format.count(batches.count, "clean"), caption: "Each one is written to a plain-text log you can read. Put anything back with one click."),
             copy: ModuleCopy(
                 readyTitle: "",
                 readyMessage: "",
@@ -203,5 +203,5 @@ enum AdvancedMode {
 
     static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
 
-    static let explanation = "Turns on maintenance tasks that need your administrator password (flush DNS, rebuild the Spotlight index, remove local Time Machine snapshots), plus Empty Trash and the Shredder, which remove files for good."
+    static let explanation = "Turns on maintenance tasks that need your administrator password (flush DNS, rebuild the Spotlight index, remove local Time Machine snapshots), plus Empty the Trash, Low Power Mode and a few tasks that remove files for good. Each one still asks before it runs."
 }

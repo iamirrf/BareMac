@@ -29,6 +29,7 @@ final class AppModel {
 
     let inventory = ScanTask<AppInventory>()
     let junk = SystemJunkStore()
+    let network = NetworkStore()
     let developer = DeveloperStore()
     let leftovers = LeftoversStore()
     let uninstaller = UninstallerStore()
@@ -220,8 +221,10 @@ final class AppModel {
             }
         case .protection:
             protection.scan(context)
-        case .memory:
+        case .memory, .battery:
             Task { await monitor.sample() }
+        case .network:
+            network.check()
         case .maintenance:
             maintenance.reload(log: maintenanceLog)
         case .startupItems:
@@ -272,7 +275,8 @@ final class AppModel {
         case .trash: trash.task.isRunning
         case .uninstaller: uninstaller.footprint.isRunning || inventory.isRunning
         case .protection: protection.audit.isRunning
-        case .memory, .maintenance: false
+        case .memory, .maintenance, .battery: false
+        case .network: network.isChecking
         case .startupItems: startup.task.isRunning
         case .largeFiles: largeFiles.task.isRunning
         case .duplicates: duplicates.task.isRunning

@@ -11,6 +11,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     case uninstaller
     case protection
     case memory
+    case network
+    case battery
     case maintenance
     case startupItems
     case largeFiles
@@ -43,7 +45,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .checkup, .overview: .main
         case .systemJunk, .developer, .leftovers, .trash: .clean
         case .protection: .protect
-        case .memory, .maintenance, .startupItems: .speed
+        case .memory, .network, .battery, .maintenance, .startupItems: .speed
         case .uninstaller: .apps
         case .largeFiles, .duplicates, .similarPhotos, .cloud, .spaceMap: .files
         case .history: .activity
@@ -61,6 +63,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: "Uninstaller"
         case .protection: "Protection"
         case .memory: "Memory"
+        case .network: "Network"
+        case .battery: "Battery"
         case .maintenance: "Maintenance"
         case .startupItems: "Startup Items"
         case .largeFiles: "Large & Old Files"
@@ -83,6 +87,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: "shippingbox.and.arrow.backward"
         case .protection: "checkmark.shield"
         case .memory: "memorychip"
+        case .network: "wifi"
+        case .battery: "battery.75percent"
         case .maintenance: "wrench.and.screwdriver"
         case .startupItems: "power"
         case .largeFiles: "doc.badge.clock"
@@ -106,6 +112,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: .orange
         case .protection: .red
         case .memory: .blue
+        case .network: .cyan
+        case .battery: .green
         case .maintenance: .orange
         case .startupItems: .green
         case .largeFiles: .purple
@@ -125,10 +133,12 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .systemJunk: "Caches, logs and damaged settings that apps rebuild on their own."
         case .developer: "Build data, package caches, app web caches and local AI models."
         case .leftovers: "Files left behind by apps you already removed."
-        case .trash: "What's in your Trash. BareMac never empties it."
+        case .trash: "What's in your Trash, and how much space it holds."
         case .uninstaller: "Remove an app together with every file it made."
         case .protection: "Background items checked for the signs malware leaves, and app permissions."
         case .memory: "How hard macOS is working for memory, and which apps use it."
+        case .network: "Your Wi-Fi signal, a step-by-step connection check, and one-click fixes."
+        case .battery: "Battery health, what's using energy right now, and Low Power Mode."
         case .maintenance: "Tasks that fix common slowdowns, each shown before it runs."
         case .startupItems: "What starts when you log in, in plain words."
         case .largeFiles: "Your biggest files, and when you last opened them."
@@ -152,6 +162,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: "5"
         case .protection: nil
         case .memory: nil
+        case .network: nil
+        case .battery: nil
         case .maintenance: nil
         case .startupItems: "6"
         case .largeFiles: "7"
@@ -172,5 +184,5 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     }
 
     /// Modules with a scan.
-    var canScan: Bool { self != .history }
+    var canScan: Bool { ![.history, .network, .battery].contains(self) }
 }

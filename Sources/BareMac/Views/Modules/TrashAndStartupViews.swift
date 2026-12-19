@@ -12,12 +12,12 @@ struct TrashView: View {
             state: state,
             headline: store.result.flatMap { result in
                 result.isReadable
-                    ? Headline(bytes: result.total.allocatedBytes, caption: "in your Trash. It's freed only when you empty the Trash in Finder — BareMac never empties it.")
+                    ? Headline(bytes: result.total.allocatedBytes, caption: "in your Trash. The space comes back when the Trash is emptied.")
                     : Headline(bytes: result.movedByBareMacBytes, caption: "that BareMac put in the Trash. Give it Full Disk Access to see everything else there.")
             },
             copy: ModuleCopy(
                 readyTitle: "See what's in your Trash",
-                readyMessage: "BareMac shows what the Trash holds and how much space it uses. It never empties it.",
+                readyMessage: "BareMac shows what the Trash holds and how much space it uses.",
                 emptyTitle: "The Trash is empty",
                 emptyMessage: "There's nothing in your Trash.",
                 emptySymbol: "trash",

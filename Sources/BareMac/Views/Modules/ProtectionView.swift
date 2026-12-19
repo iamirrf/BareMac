@@ -40,7 +40,7 @@ struct ProtectionView: View {
             state: store.audit.moduleState { _ in false },
             headline: flagged.map { count in
                 Headline(text: count == 0 ? "Nothing unusual" : "\(count) to look at",
-                         caption: count == 0 ? "Every background item is signed and starts from where apps normally live." : "Background items with signs that malware and adware often leave. Each one says why.")
+                         caption: count == 0 ? "No background item shows the signs malware and adware leave." : "Background items with signs that malware and adware often leave. Each one says why.")
             },
             copy: ModuleCopy(
                 readyTitle: "Check what runs in the background",

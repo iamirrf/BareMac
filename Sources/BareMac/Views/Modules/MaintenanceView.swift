@@ -26,6 +26,7 @@ final class MaintenanceStore {
 struct MaintenanceView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(AdvancedMode.key) private var advancedMode = false
+    @State private var confirmAdvanced = false
 
     var body: some View {
         let store = model.maintenance
@@ -33,7 +34,7 @@ struct MaintenanceView: View {
         ModuleScaffold(
             module: .maintenance,
             state: .content,
-            headline: Headline(text: "\(tasks.filter { advancedMode || !$0.isAdvanced }.count) tasks", caption: "Each one shows its exact command before it runs, and is recorded here with its result."),
+            headline: Headline(text: advancedMode ? "\(tasks.count) tasks" : "\(tasks.filter { !$0.isAdvanced }.count) of \(tasks.count) tasks ready", caption: "Each one asks before it runs, and is recorded here with its result."),
             copy: ModuleCopy(readyTitle: "", readyMessage: "", emptyTitle: "", emptyMessage: "")
         ) {
             ScrollView {
@@ -47,7 +48,7 @@ struct MaintenanceView: View {
                                     .font(.callout).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button("Turn On…") { advancedMode = true }
+                            Button("Turn On…") { confirmAdvanced = true }
                         }
                         .padding(18)
                         .glass(.rounded(18), tint: .orange)
@@ -63,6 +64,12 @@ struct MaintenanceView: View {
             }
         }
         .onAppear { store.reload(log: model.maintenanceLog) }
+        .confirmationDialog("Turn on Advanced mode?", isPresented: $confirmAdvanced) {
+            Button("Turn On Advanced Mode") { advancedMode = true }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(AdvancedMode.explanation + " You can turn it off again in Settings.")
+        }
         .confirmationDialog(
             store.pending.map { "Run “\($0.title)”?" } ?? "",
             isPresented: Binding(get: { store.pending != nil }, set: { if !$0 { store.pending = nil } }),

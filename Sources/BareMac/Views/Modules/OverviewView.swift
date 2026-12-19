@@ -202,7 +202,7 @@ private struct TrashCard: View {
             if let result = model.trash.result {
                 if result.isReadable {
                     HeadlineNumber(headline: Headline(bytes: result.total.allocatedBytes, caption: "in the Trash"))
-                    Text("This space comes back only when you empty the Trash in Finder. BareMac never empties it for you.")
+                    Text("This space comes back when you empty the Trash in Finder.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -286,7 +286,7 @@ private struct ModuleGrid: View {
 private struct SafetyStrip: View {
     var body: some View {
         HStack(spacing: 12) {
-            Pill(symbol: "arrow.uturn.backward", title: "Trash only", detail: "Never deletes, never empties the Trash")
+            Pill(symbol: "arrow.uturn.backward", title: "Trash first", detail: "Cleanup goes to the Trash, with Put Back")
             Pill(symbol: "wifi.slash", title: "Zero network", detail: "No analytics, no update checks")
             Pill(symbol: "chevron.left.forwardslash.chevron.right", title: "Open source", detail: "Read every line")
             Spacer(minLength: 0)

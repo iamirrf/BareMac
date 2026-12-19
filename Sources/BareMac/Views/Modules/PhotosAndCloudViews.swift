@@ -148,6 +148,7 @@ final class CloudStore {
 
 struct CloudView: View {
     @Environment(AppModel.self) private var model
+    @State private var confirmRemove = false
 
     var body: some View {
         let store = model.cloud
@@ -196,7 +197,7 @@ struct CloudView: View {
                 .safeAreaInset(edge: .bottom) {
                     let bytes = store.selectedFiles.reduce(0) { $0 + $1.allocatedBytes }
                     Button {
-                        store.removeDownloads(model.context)
+                        confirmRemove = true
                     } label: {
                         Label(store.selected.isEmpty ? "Select files to remove their downloads" : "Remove \(Format.bytes(bytes)) of Downloads", systemImage: "icloud.and.arrow.up")
                             .padding(.horizontal, 10)
@@ -205,6 +206,12 @@ struct CloudView: View {
                     .controlSize(.large)
                     .disabled(store.selected.isEmpty)
                     .padding(.bottom, 18)
+                    .confirmationDialog("Remove the downloads of \(Format.count(store.selectedFiles.count, "file"))?", isPresented: $confirmRemove) {
+                        Button("Remove Downloads") { store.removeDownloads(model.context) }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("About \(Format.bytes(bytes)) comes back on this Mac. The files stay in iCloud and on your other devices, and download again when you open them.")
+                    }
                 }
             }
         }

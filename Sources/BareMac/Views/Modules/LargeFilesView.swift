@@ -88,7 +88,7 @@ struct LargeFilesView: View {
     }
 
     private func caption(_ count: Int) -> String {
-        "in \(Format.count(count, "file")) over \(Format.bytes(Int64(model.largeFiles.scannedMinimumMB ?? model.largeFiles.minimumMB) * 1_000_000)). Space (or the checkbox) includes a file; ⌘Y previews it."
+        "in \(Format.count(count, "file")) over \(Format.bytes(Int64(model.largeFiles.scannedMinimumMB ?? model.largeFiles.minimumMB) * 1_000_000)). Press the Space bar or tick the box to include a file; ⌘Y previews it."
     }
 
     @ViewBuilder

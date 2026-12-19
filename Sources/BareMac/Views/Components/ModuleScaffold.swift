@@ -105,7 +105,9 @@ struct ModuleScaffold<Accessory: View, Content: View>: View {
                         illustration: Illustration(symbol: copy.emptySymbol, tint: .green, accents: copy.accents),
                         title: copy.emptyTitle, message: copy.emptyMessage
                     ) {
-                        Button("Scan Again") { model.scan(module) }.secondaryButton()
+                        if module.canScan {
+                            Button("Scan Again") { model.scan(module) }.secondaryButton()
+                        }
                     }
                 case .content:
                     content

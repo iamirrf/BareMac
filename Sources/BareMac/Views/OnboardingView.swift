@@ -80,13 +80,13 @@ struct OnboardingView: View {
     private var promises: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("How BareMac works").font(.system(size: 30, weight: .semibold))
-            promise("arrow.uturn.backward", "Trash first", "Everything BareMac moves goes to the Trash, logged, with Put Back.")
-            promise("wifi.slash", "Offline", "No analytics, no accounts, no update checks unless you turn them on.")
+            promise("arrow.uturn.backward", "Trash first", "Cleanup moves things to the Trash, logged, with Put Back. Removing for good only happens in Advanced mode, when you ask.")
+            promise("wifi.slash", "Offline", "No analytics, no accounts, no update checks. The network check runs only when you ask.")
             promise("lock.open", "No hidden helpers", "Tasks that need your password ask macOS for it each time. Nothing stays installed.")
             promise("ruler", "Measured, never guessed", "Every size comes from the files themselves.")
             promise("eye", "Preview first", "Nothing moves until you see the exact list and confirm.")
             promise("checklist", "Known places only", "BareMac only touches folders it knows are safe.")
-            promise("hand.raised", "Honest", "No RAM-booster theater. If it can't be done truthfully, it isn't here.")
+            promise("hand.raised", "Honest", "No fake RAM boosters. Where macOS already does the job well, BareMac says so.")
         }
         .padding(36)
         .frame(maxWidth: .infinity, alignment: .leading)
