@@ -5,7 +5,8 @@
 set -euo pipefail
 H="${1:?usage: make-demo-home.sh DIR}"
 rm -rf "$H"; mkdir -p "$H"
-blob() { mkdir -p "$(dirname "$1")"; head -c "$2" /dev/urandom > "$1"; }
+SCALE="${DEMO_SCALE:-1}"
+blob() { mkdir -p "$(dirname "$1")"; head -c "$(( $2 / SCALE ))" /dev/urandom > "$1"; }
 
 # Caches and logs
 for app in com.spotify.client com.tinyspeck.slackmacgap com.google.Chrome com.microsoft.VSCode us.zoom.xos com.figma.Desktop; do
@@ -13,6 +14,7 @@ for app in com.spotify.client com.tinyspeck.slackmacgap com.google.Chrome com.mi
 done
 for app in Zoom Slack com.example.tool; do blob "$H/Library/Logs/$app/app.log" $((RANDOM * 50 + 100000)); done
 blob "$H/Library/Logs/DiagnosticReports/crash.ips" 400000
+mkdir -p "$H/Library/Preferences"
 printf 'not a plist' > "$H/Library/Preferences/com.example.broken.plist"
 
 # Leftovers of removed apps
@@ -39,7 +41,8 @@ blob "$H/Downloads/Figma-installer.dmg" 140000000
 blob "$H/Documents/Archive 2024.zip" 220000000
 blob "$H/Documents/Report final.pdf" 6000000
 cp "$H/Documents/Report final.pdf" "$H/Downloads/Report final.pdf"
-cp "$H/Documents/Report final.pdf" "$H/Desktop/Report final copy.pdf" 2>/dev/null || { mkdir -p "$H/Desktop"; cp "$H/Documents/Report final.pdf" "$H/Desktop/Report final copy.pdf"; }
+mkdir -p "$H/Desktop"
+cp "$H/Documents/Report final.pdf" "$H/Desktop/Report final copy.pdf"
 
 # Apps
 mkapp() {
