@@ -254,7 +254,7 @@ final class AppModel {
         case .trash: trash.task.cancel()
         case .uninstaller: uninstaller.footprint.cancel()
         case .protection: protection.audit.cancel()
-        case .memory, .maintenance: break
+        case .memory, .maintenance, .network, .battery: break
         case .startupItems: startup.task.cancel()
         case .largeFiles: largeFiles.task.cancel()
         case .duplicates: duplicates.task.cancel()
