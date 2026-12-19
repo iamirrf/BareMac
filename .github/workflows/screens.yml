@@ -21,8 +21,17 @@ jobs:
         run: Scripts/make-demo-home.sh "$RUNNER_TEMP/demo-home"
       - name: Capture every screen (light and dark)
         run: |
-          BIN="$(swift build --product BareMac --show-bin-path)/BareMac"
-          defaults write BareMac hasOnboarded -bool true
+          # Wrap the debug binary in a real app bundle: notifications and other
+          # system services need one.
+          APP="$RUNNER_TEMP/BareMacShots.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "$(swift build --product BareMac --show-bin-path)/BareMac" "$APP/Contents/MacOS/BareMac"
+          sed -e 's/$(MARKETING_VERSION)/0/' -e 's/$(CURRENT_PROJECT_VERSION)/0/' Resources/Info.plist > "$APP/Contents/Info.plist"
+          cp Resources/AppIcon.icns "$APP/Contents/Resources/" 2>/dev/null || true
+          codesign --force --sign - "$APP"
+          BIN="$APP/Contents/MacOS/BareMac"
+          BID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Contents/Info.plist")"
+          defaults write "$BID" hasOnboarded -bool true
           for look in light dark; do
             BAREMAC_DEMO_HOME="$RUNNER_TEMP/demo-home" BAREMAC_SNAPSHOT_DIR="$PWD/screens" BAREMAC_APPEARANCE=$look \
               perl -e 'alarm shift; exec @ARGV' 300 "$BIN" || true

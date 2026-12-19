@@ -148,3 +148,18 @@ extension View {
         }
     }
 }
+
+extension View {
+    /// Content fades softly under the Liquid Glass toolbar as it scrolls (macOS 26),
+    /// and the window's toolbar lets the content show through.
+    @ViewBuilder
+    func softTopEdge() -> some View {
+        if #available(macOS 26.0, *) {
+            self
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        } else {
+            self
+        }
+    }
+}

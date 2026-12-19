@@ -46,7 +46,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     static let menuBarKey = "showsMenuBar"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        UNUserNotificationCenter.current().delegate = self
+        // Notifications need a real app bundle; a bare debug binary has none.
+        if Bundle.main.bundleIdentifier != nil {
+            UNUserNotificationCenter.current().delegate = self
+        }
     }
 
     /// Clicking "Slack is in the Trash" opens App Leftovers.

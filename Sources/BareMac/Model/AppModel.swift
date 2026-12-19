@@ -104,17 +104,44 @@ final class AppModel {
         }
         watcher.start()
         trashWatcher = watcher
+        watchAccess()
+    }
+
+    private var accessWatch: Task<Void, Never>?
+
+    /// Full Disk Access can be switched on in System Settings while BareMac is open,
+    /// and macOS sends no notice. So BareMac checks for itself: every two seconds
+    /// while access is missing, every thirty once it's on. A change rescans every
+    /// screen that depends on it, right away.
+    private func watchAccess() {
+        accessWatch?.cancel()
+        accessWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                let interval: Duration = (self?.hasFullDiskAccess ?? true) ? .seconds(30) : .seconds(2)
+                try? await Task.sleep(for: interval)
+                self?.recheckAccess()
+            }
+        }
+    }
+
+    private func recheckAccess() {
+        let hadAccess = hasFullDiskAccess
+        refreshPermissions()
+        guard hasFullDiskAccess != hadAccess else { return }
+        if hasFullDiskAccess {
+            notice = "Full Disk Access is on. BareMac is measuring everything again."
+        }
+        trashWatcher?.stop()
+        trashWatcher?.start()
+        refreshDisk()
+        loadInventory { [weak self] in self?.scanQuickModules() }
     }
 
     /// Coming back to BareMac (for example from System Settings) re-checks permissions.
     func didBecomeActive() {
         guard started else { return }
-        let hadAccess = hasFullDiskAccess
-        refreshPermissions()
         refreshDisk()
-        if hasFullDiskAccess != hadAccess {
-            scanQuickModules()
-        }
+        recheckAccess()
     }
 
     func refreshDisk() {
@@ -261,8 +288,7 @@ final class AppModel {
     func checked(for module: Module) -> (count: Int, bytes: Int64) {
         switch module {
         case .checkup:
-            (junk.checkedItems.count + developer.checkedItems.count + leftovers.checkedItems.count,
-             junk.checkedBytes + developer.checkedBytes + leftovers.checkedBytes)
+            (checkupItems.count, checkupItems.totalBytes)
         case .systemJunk: (junk.checkedItems.count, junk.checkedBytes)
         case .developer: (developer.checkedItems.count, developer.checkedBytes)
         case .leftovers: (leftovers.checkedItems.count, leftovers.checkedBytes)
@@ -284,7 +310,7 @@ final class AppModel {
         let request: CleanRequest
         switch module {
         case .checkup:
-            request = CleanRequest(origin: Module.checkup.title, entries: junk.request().entries + developer.request().entries + leftovers.request().entries)
+            request = CleanRequest(origin: Module.checkup.title, entries: checkupItems.map(CleanRequest.Entry.init))
         case .systemJunk: request = junk.request()
         case .developer: request = developer.request()
         case .leftovers: request = leftovers.request()
@@ -346,8 +372,16 @@ final class AppModel {
     var checkupSuggestedBytes: Int64 { suggestedBytes }
 
     /// What BareMac suggests moving from System Junk, Developer & AI and App Leftovers, measured.
+    /// A cache can show up both as System Junk and as an app's leftover, so the
+    /// combined list counts each file once.
     var suggestedBytes: Int64 {
-        (junk.result?.suggestedBytes ?? 0) + (developer.result?.suggestedBytes ?? 0) + (leftovers.result?.suggestedBytes ?? 0)
+        let all = (junk.result?.allItems ?? []) + (developer.result?.allItems ?? []) + (leftovers.result?.groups.flatMap(\.items) ?? [])
+        return all.filter(\.isSuggested).uniqueByPath().totalBytes
+    }
+
+    /// What Check-up moves: the ticked items of its three screens, each file once.
+    var checkupItems: [FoundItem] {
+        (junk.checkedItems + developer.checkedItems + leftovers.checkedItems).uniqueByPath()
     }
 
     func badge(for module: Module) -> String? {

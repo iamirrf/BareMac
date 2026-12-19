@@ -125,6 +125,29 @@ extension Array where Element == FoundItem {
     public var totalBytes: Int64 { reduce(0) { $0 + $1.bytes } }
     /// Total measured bytes of the items BareMac suggests.
     public var suggestedBytes: Int64 { filter(\.isSuggested).reduce(0) { $0 + $1.bytes } }
+
+    /// The same list with each file counted once: an item listed twice (for example a
+    /// cache that is also an app's leftover) keeps its first place, and an item inside
+    /// another listed folder is dropped, because moving the folder moves it too.
+    /// O(n × depth), with one hash lookup per ancestor.
+    public func uniqueByPath() -> [FoundItem] {
+        let paths = map { $0.url.standardizedFileURL.path }
+        var firstIndex: [String: Int] = [:]
+        for (index, path) in paths.enumerated() where firstIndex[path] == nil {
+            firstIndex[path] = index
+        }
+        func isInsideAnother(_ path: String) -> Bool {
+            var parent = (path as NSString).deletingLastPathComponent
+            while parent.count > 1 {
+                if firstIndex[parent] != nil { return true }
+                parent = (parent as NSString).deletingLastPathComponent
+            }
+            return false
+        }
+        return indices
+            .filter { firstIndex[paths[$0]] == $0 && !isInsideAnother(paths[$0]) }
+            .map { self[$0] }
+    }
 }
 
 /// Live progress of a scan. Every value is a real count, never a guess.

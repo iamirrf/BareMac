@@ -7,11 +7,13 @@ struct RootView: View {
     @AppStorage(OnboardingView.key) private var hasOnboarded = false
 
     var body: some View {
-        NavigationSplitView {
-            Sidebar()
-                .navigationSplitViewColumnWidth(min: 230, ideal: 250, max: 300)
-        } detail: {
+        NavigationStack {
             DestinationView(destination: model.selection.destination)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            GlassTabBar()
+                .padding(.top, 6)
+                .padding(.bottom, 14)
         }
         .sheet(isPresented: sheetBinding) {
             ConfirmSheet().environment(model)
@@ -46,95 +48,101 @@ struct RootView: View {
     }
 }
 
-struct Sidebar: View {
+/// The way around BareMac: seven places in one floating Liquid Glass bar at the
+/// bottom of the window, like a tab bar on iPhone. The selected place carries a
+/// soft pill that slides between tabs.
+struct GlassTabBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var pill
 
     var body: some View {
-        List(selection: selection) {
-            ForEach(Destination.allCases) { destination in
-                SidebarRow(destination: destination, value: value(for: destination), busy: isBusy(destination))
-                    .tag(destination)
+        let current = model.selection.destination
+        GlassGroup(spacing: 0) {
+            HStack(spacing: 2) {
+                ForEach(Destination.allCases) { destination in
+                    TabBarButton(
+                        destination: destination,
+                        isSelected: destination == current,
+                        busy: destination.modules.contains { model.isScanning($0) },
+                        attention: attention(destination),
+                        pill: pill
+                    ) {
+                        if reduceMotion {
+                            model.open(destination)
+                        } else {
+                            withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) { model.open(destination) }
+                        }
+                    }
+                }
             }
+            .padding(5)
+            .glass(.capsule, interactive: true)
         }
-        .listStyle(.sidebar)
-        .environment(\.defaultMinListRowHeight, 46)
-        .safeAreaInset(edge: .bottom) {
-            SafetyFooter()
-                .padding(.horizontal, 18)
-                .padding(.bottom, 14)
-        }
+        .frame(maxWidth: .infinity)
     }
 
-    private var selection: Binding<Destination?> {
-        Binding(get: { model.selection.destination }, set: { if let destination = $0 { model.open(destination) } })
-    }
-
-    private func isBusy(_ destination: Destination) -> Bool {
-        destination.modules.contains { model.isScanning($0) }
-    }
-
-    /// One short number per place, measured: what's worth acting on there.
-    private func value(for destination: Destination) -> String? {
+    /// A small dot on a tab when something there is worth a look.
+    private func attention(_ destination: Destination) -> Bool {
         switch destination {
-        case .cleanup:
-            let bytes = model.suggestedBytes
-            return bytes > 0 ? Format.bytes(bytes) : nil
-        case .protection:
-            let count = model.protection.audit.value?.findings.filter { $0.level == .suspicious }.count ?? 0
-            return count > 0 ? "\(count)" : nil
-        case .speed:
-            return model.monitor.memory.map { Format.percent($0.usedFraction) }
-        case .files:
-            return model.disk.map { Format.bytes($0.availableForImportantUsageBytes) + " free" }
-        default:
-            return nil
+        case .cleanup: model.suggestedBytes >= 1_000_000_000
+        case .protection: (model.protection.audit.value?.findings.contains { $0.level == .suspicious }) ?? false
+        case .speed: model.monitor.memory.map { $0.pressure != .normal } ?? false
+        default: false
         }
     }
 }
 
-/// A sidebar row: a filled icon tile, the name, and one measured number.
-struct SidebarRow: View {
+private struct TabBarButton: View {
     let destination: Destination
-    let value: String?
+    let isSelected: Bool
     let busy: Bool
+    let attention: Bool
+    let pill: Namespace.ID
+    let action: () -> Void
+
+    @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 11) {
-            Image(systemName: destination.symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 28, height: 28)
-                .background(destination.tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Text(destination.title)
-                .font(.system(size: 14, weight: .medium))
-            Spacer(minLength: 4)
-            if busy {
-                ProgressView().controlSize(.mini)
-            } else if let value {
-                Text(value)
-                    .font(.system(size: 12, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: destination.symbol)
+                    .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
+                    .symbolVariant(isSelected ? .fill : .none)
+                    .frame(height: 22)
+                    .overlay(alignment: .topTrailing) {
+                        if busy {
+                            ProgressView().controlSize(.mini).offset(x: 12, y: -4)
+                        } else if attention {
+                            Circle().fill(.orange).frame(width: 7, height: 7).offset(x: 6, y: -2)
+                        }
+                    }
+                Text(destination.shortTitle)
+                    .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                    .lineLimit(1)
             }
+            .foregroundStyle(isSelected ? AnyShapeStyle(destination.tint) : AnyShapeStyle(.primary.opacity(0.78)))
+            .frame(width: 82, height: 50)
+            .background {
+                if isSelected {
+                    Capsule(style: .continuous)
+                        .fill(destination.tint.opacity(0.16))
+                        .matchedGeometryEffect(id: "pill", in: pill)
+                } else if hovering {
+                    Capsule(style: .continuous).fill(.primary.opacity(0.06))
+                }
+            }
+            .contentShape(Capsule())
         }
-        .padding(.vertical, 3)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel([destination.title, value].compactMap { $0 }.joined(separator: ", "))
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("\(destination.title) (⌘\(String(destination.shortcut.character)))")
+        .accessibilityLabel(destination.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-/// The promise, always in view, in one quiet line.
-struct SafetyFooter: View {
-    var body: some View {
-        Label("Trash first, never deleted. Put Back any time.", systemImage: "arrow.uturn.backward.circle")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityLabel("BareMac only moves items to the Trash, and you can put them back at any time.")
-    }
-}
-
-/// One sidebar place: its tabs on top, the selected screen below.
+/// One place: its tabs on top, the selected screen below.
 struct DestinationView: View {
     @Environment(AppModel.self) private var model
     let destination: Destination
@@ -142,6 +150,7 @@ struct DestinationView: View {
     var body: some View {
         ModuleView(module: model.selection)
             .id(model.selection)
+            .softTopEdge()
             .toolbar {
                 if destination.modules.count > 1 {
                     ToolbarItem(placement: .principal) {

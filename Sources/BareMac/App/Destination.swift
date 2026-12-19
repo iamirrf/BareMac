@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The seven places in the sidebar. Each one holds one or more screens, shown as tabs
+/// The seven places in the tab bar. Each one holds one or more screens, shown as tabs
 /// at the top of the window, so the sidebar stays short and calm.
 enum Destination: String, CaseIterable, Identifiable, Hashable {
     case checkup, cleanup, protection, speed, apps, files, history
@@ -31,14 +31,23 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// The name under the icon in the tab bar.
+    var shortTitle: String {
+        switch self {
+        case .protection: "Protect"
+        case .files: "Files"
+        default: title
+        }
+    }
+
     var symbol: String {
         switch self {
-        case .checkup: "stethoscope"
+        case .checkup: "heart.text.square"
         case .cleanup: "sparkles"
-        case .protection: "checkmark.shield.fill"
-        case .speed: "gauge.with.dots.needle.67percent"
-        case .apps: "square.grid.2x2.fill"
-        case .files: "internaldrive.fill"
+        case .protection: "checkmark.shield"
+        case .speed: "gauge.with.needle"
+        case .apps: "square.grid.2x2"
+        case .files: "internaldrive"
         case .history: "clock.arrow.circlepath"
         }
     }
