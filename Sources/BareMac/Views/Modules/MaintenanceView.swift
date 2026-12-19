@@ -66,7 +66,7 @@ struct MaintenanceView: View {
                             Button("Turn On…") { confirmAdvanced = true }
                         }
                         .padding(18)
-                        .glass(.rounded(18), tint: .orange)
+                        .card(18, tint: .orange)
                     }
                     ForEach(tasks) { task in
                         TaskCard(task: task, enabled: advancedMode || !task.isAdvanced, lastRun: store.lastRuns[task.id],
@@ -114,7 +114,7 @@ private struct TaskCard: View {
                 Image(systemName: task.symbol)
                     .font(.title3)
                     .frame(width: 36, height: 36)
-                    .glass(.rounded(10), tint: .blue)
+                    .card(10, tint: .blue)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text(task.title).font(.headline)
@@ -123,7 +123,9 @@ private struct TaskCard: View {
                     }
                     Text(task.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Text("When it helps: \(task.whenToRun)").font(.caption).foregroundStyle(.secondary)
-                    Text(task.commandLine).font(.caption.monospaced()).foregroundStyle(.tertiary).textSelection(.enabled).lineLimit(2)
+                    Text(task.commandLine).font(.caption.monospaced()).foregroundStyle(.tertiary).textSelection(.enabled)
+                        .lineLimit(1).truncationMode(.middle)
+                        .help(task.commandLine)
                 }
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 6) {
@@ -156,7 +158,7 @@ private struct TaskCard: View {
             }
         }
         .padding(18)
-        .glass(.rounded(18))
-        .opacity(enabled ? 1 : 0.55)
+        .card(18)
+        .opacity(enabled ? 1 : 0.8)
     }
 }

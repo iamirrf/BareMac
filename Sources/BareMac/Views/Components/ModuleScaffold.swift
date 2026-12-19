@@ -157,40 +157,61 @@ struct ModuleHeader<Accessory: View>: View {
     @ViewBuilder var accessory: Accessory
 
     var body: some View {
-        HStack(alignment: .center, spacing: 18) {
-            Image(systemName: module.symbol)
-                .font(.system(size: 24, weight: .medium))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(module.tint.gradient)
-                .frame(width: 56, height: 56)
-                .glass(.rounded(16), tint: module.tint)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 4) {
-                if let headline {
-                    HeadlineNumber(headline: headline)
-                } else {
-                    Text(module.title)
-                        .font(.system(size: 28, weight: .semibold))
-                }
-                Text(headline?.caption ?? module.tagline)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                if let rescanProgress {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.mini)
-                        Text("\(rescanProgress.phase)…")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Scanning: \(rescanProgress.phase)")
-                }
+        // Side by side when there is room; on a narrow window the controls move
+        // under the title instead of squeezing it into a sliver.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 18) {
+                icon
+                title.layoutPriority(1)
+                Spacer(minLength: 16)
+                accessory
             }
-            Spacer(minLength: 16)
-            accessory
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 18) {
+                    icon
+                    title
+                    Spacer(minLength: 0)
+                }
+                accessory
+            }
         }
+    }
+
+    private var icon: some View {
+        Image(systemName: module.symbol)
+            .font(.system(size: 22, weight: .medium))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(module.tint)
+            .frame(width: 52, height: 52)
+            .background(module.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let headline {
+                HeadlineNumber(headline: headline)
+            } else {
+                Text(module.title)
+                    .font(.system(size: 28, weight: .semibold))
+            }
+            Text(headline?.caption ?? module.tagline)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            if let rescanProgress {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text("\(rescanProgress.phase)…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Scanning: \(rescanProgress.phase)")
+            }
+        }
+        .frame(minWidth: 260, alignment: .leading)
     }
 }
 

@@ -31,3 +31,15 @@ struct UniqueByPathTests {
         #expect(list.uniqueByPath().map(\.url.path) == ["/u/z", "/u/a"])
     }
 }
+
+@Suite("Which duplicate to keep")
+struct KeeperTests {
+    @Test func copiesAreRecognised() {
+        for name in ["Report copy.pdf", "Report copy 2.pdf", "Report (1).pdf", "Report(2).pdf"] {
+            #expect(DuplicatesScanner.looksLikeACopy("/u/Documents/" + name), "\(name)")
+        }
+        for name in ["Report.pdf", "Report final.pdf", "Copywriting.pdf", "IMG_1234.jpg", "Chapter 2.pdf", "invoice-2024.pdf"] {
+            #expect(!DuplicatesScanner.looksLikeACopy("/u/Documents/" + name), "\(name)")
+        }
+    }
+}

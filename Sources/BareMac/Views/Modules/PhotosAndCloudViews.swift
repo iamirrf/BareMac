@@ -64,7 +64,7 @@ struct SimilarPhotosView: View {
                                 }
                             }
                             .padding(18)
-                            .glass(.rounded(20))
+                            .card(20)
                         }
                     }
                     .padding(28)

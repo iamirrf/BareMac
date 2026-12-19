@@ -14,9 +14,9 @@ public struct StartupFinding: Sendable, Hashable, Identifiable {
 
         public var plainName: String {
             switch self {
-            case .yourAgent: "Starts when you log in (yours)"
-            case .systemAgent: "Starts when anyone logs in"
-            case .systemDaemon: "Runs in the background for the whole Mac"
+            case .yourAgent: "Set up in your account"
+            case .systemAgent: "Set up for every user"
+            case .systemDaemon: "Set up for the whole Mac"
             }
         }
     }

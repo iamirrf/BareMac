@@ -80,7 +80,7 @@ private struct DiskCard: View {
             }
         }
         .padding(22)
-        .glass(.rounded(26))
+        .card(26)
         .accessibilityElement(children: .combine)
     }
 }
@@ -153,7 +153,7 @@ private struct ReclaimableCard: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(.rounded(26))
+        .card(26)
     }
 }
 
@@ -223,7 +223,7 @@ private struct TrashCard: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .glass(.rounded(26))
+        .card(26)
     }
 }
 
@@ -253,7 +253,7 @@ private struct ModuleGrid: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .glass(.rounded(22), interactive: true)
+                .card(22)
                 .accessibilityHint("Opens \(module.title)")
             }
         }

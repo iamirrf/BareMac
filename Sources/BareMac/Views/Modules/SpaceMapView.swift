@@ -164,7 +164,7 @@ private struct TileView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(tile.color.opacity(isHovered ? 0.75 : (colorScheme == .dark ? 0.45 : 0.55)).gradient)
+                .fill(tile.color.opacity(isHovered ? 0.95 : (colorScheme == .dark ? 0.7 : 0.82)).gradient)
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .stroke(.white.opacity(colorScheme == .dark ? 0.18 : 0.45), lineWidth: 1)
             if let node = tile.node, node.isDirectory, !node.children.isEmpty, tile.rect.width > 140, tile.rect.height > 100 {
@@ -185,6 +185,7 @@ private struct TileView: View {
             }
         }
         .contentShape(Rectangle())
+        .help("\(tile.title), \(Format.bytes(tile.bytes))")
     }
 }
 

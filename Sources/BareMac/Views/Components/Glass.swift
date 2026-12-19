@@ -163,3 +163,20 @@ extension View {
         }
     }
 }
+
+extension View {
+    /// A content card: solid and quiet. Liquid Glass is kept for the floating
+    /// layer (tab bar, toolbar, action bars, menu bar panel), as Apple intends,
+    /// so content stays easy to read.
+    func card(_ radius: CGFloat = 16, tint: Color? = nil) -> some View {
+        background {
+            ZStack {
+                RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.background.secondary)
+                if let tint {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(tint.opacity(0.07))
+                }
+            }
+        }
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.separator.opacity(0.6)))
+    }
+}

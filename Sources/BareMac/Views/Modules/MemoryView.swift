@@ -91,7 +91,7 @@ private struct PressureGauge: View {
         }
         .padding(22)
         .frame(width: 220)
-        .glass(.rounded(22))
+        .card(22)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Memory \(memory.pressure.rawValue) pressure, \(Int(memory.usedFraction * 100)) percent used")
     }
@@ -113,7 +113,7 @@ private struct BreakdownCard: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(.rounded(22))
+        .card(22)
     }
 
     private func row(_ title: String, _ bytes: Int64, _ help: String, _ tint: Color) -> some View {
@@ -145,12 +145,13 @@ private struct HistoryChart: View {
                 }
             }
             .chartYScale(domain: 0...1)
+            .chartXScale(domain: (points.last?.date ?? .now).addingTimeInterval(-600)...(points.last?.date ?? .now))
             .chartYAxis { AxisMarks(format: .percent, values: [0, 0.5, 1]) }
             .chartForegroundStyleScale(["Memory": Color.blue, "Processor": Color.pink])
             .frame(height: 140)
         }
         .padding(22)
-        .glass(.rounded(22))
+        .card(22)
     }
 }
 
@@ -195,6 +196,6 @@ private struct AppsCard: View {
             }
         }
         .padding(22)
-        .glass(.rounded(22))
+        .card(22)
     }
 }
