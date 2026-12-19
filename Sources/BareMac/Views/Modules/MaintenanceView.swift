@@ -11,6 +11,21 @@ final class MaintenanceStore {
         lastRuns = log.lastRuns()
     }
 
+    /// Runs tasks one after another, for Smart Scan. Only tasks that need no
+    /// password are passed here.
+    func performAll(_ tasks: [MaintenanceTask], log: MaintenanceLog) {
+        guard running == nil, !tasks.isEmpty else { return }
+        Task {
+            for task in tasks {
+                running = task.id
+                let run = await CommandRunner.perform(task)
+                try? log.append(run)
+                lastRuns[task.id] = run
+            }
+            running = nil
+        }
+    }
+
     func perform(_ task: MaintenanceTask, log: MaintenanceLog) {
         guard running == nil else { return }
         running = task.id

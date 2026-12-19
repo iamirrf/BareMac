@@ -5,6 +5,8 @@ import SwiftUI
 /// few things worth doing, each with its reason and one button.
 struct CheckupView: View {
     @Environment(AppModel.self) private var model
+    @State private var includeCleanup = true
+    @State private var includeSpeed = true
 
     var body: some View {
         let status = CheckupStatus.compute(model: model)
@@ -35,21 +37,17 @@ struct CheckupView: View {
                     Spacer(minLength: 0)
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(status.items.isEmpty ? "Nothing needs you" : "Worth doing")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                    if status.items.isEmpty {
-                        CheckupCard {
-                            Label(scanning ? "Still checking. This takes a few seconds." : "No space, speed or safety problems found.",
-                                  systemImage: scanning ? "hourglass" : "checkmark.circle")
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    } else {
+                SmartScanTiles(includeCleanup: $includeCleanup, includeSpeed: $includeSpeed)
+
+                let others = status.items.filter { item in
+                    item.action != .cleanSuggested && item.action != .open(.protection)
+                }
+                if !others.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Worth knowing").font(.headline).foregroundStyle(.secondary)
                         CheckupCard {
                             VStack(spacing: 0) {
-                                ForEach(Array(status.items.enumerated()), id: \.element.id) { index, item in
+                                ForEach(Array(others.enumerated()), id: \.element.id) { index, item in
                                     if index > 0 { Divider().padding(.leading, 46) }
                                     CheckupRow(item: item)
                                 }
@@ -65,12 +63,16 @@ struct CheckupView: View {
             .frame(maxWidth: 820, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            RunBar(includeCleanup: includeCleanup, includeSpeed: includeSpeed)
+                .padding(.bottom, 10)
+        }
         .navigationTitle("Check-up")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { model.scan(.checkup) } label: { Label("Check Again", systemImage: "arrow.clockwise") }
+                Button { model.scan(.checkup) } label: { Label("Smart Scan", systemImage: "arrow.clockwise") }
                     .disabled(scanning)
-                    .help("Check your Mac again (⌘R)")
+                    .help("Scan cleanup, protection and speed again (⌘R)")
             }
         }
         .onAppear { model.monitor.attach() }
@@ -202,5 +204,146 @@ struct SafetyPromise: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Smart Scan
+
+/// One scan across cleanup, protection, speed and apps, shown as four tiles.
+/// Cleanup and Speed can run with one button; Protection and Apps always wait
+/// for you, because turning things off or removing apps is your call.
+private struct SmartScanTiles: View {
+    @Environment(AppModel.self) private var model
+    @Binding var includeCleanup: Bool
+    @Binding var includeSpeed: Bool
+
+    var body: some View {
+        let scanning = model.isScanning(.checkup)
+        let bytes = model.suggestedBytes
+        let suspicious = model.protection.audit.value?.findings.filter { $0.level == .suspicious }.count
+        let tasks = model.speedTasksDue
+        let unused = model.unusedAppCount
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Smart Scan").font(.headline).foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                SmartTile(
+                    symbol: "sparkles", tint: .teal, title: "Cleanup",
+                    value: scanning && bytes == 0 ? "Scanning…" : (bytes > 0 ? Format.bytes(bytes) : "Clean"),
+                    detail: bytes > 0 ? "Caches, logs and leftovers apps rebuild. Goes to the Trash." : "Nothing worth moving right now.",
+                    isIncluded: bytes > 0 ? $includeCleanup : nil,
+                    review: { model.selection = .systemJunk }
+                )
+                SmartTile(
+                    symbol: "checkmark.shield", tint: (suspicious ?? 0) > 0 ? .orange : .green, title: "Protection",
+                    value: suspicious.map { $0 == 0 ? "No threats" : "\(Format.count($0, "item")) to review" } ?? "Scanning…",
+                    detail: "Background items checked for the signs malware and adware leave. You decide what to turn off.",
+                    isIncluded: nil,
+                    review: { model.selection = .protection }
+                )
+                SmartTile(
+                    symbol: "gauge.with.needle", tint: .blue, title: "Speed",
+                    value: tasks.isEmpty ? "Up to date" : Format.count(tasks.count, "quick task"),
+                    detail: tasks.isEmpty ? "Upkeep ran in the last 30 days." : tasks.map(\.title).joined(separator: " and ") + ". No password, nothing removed.",
+                    isIncluded: tasks.isEmpty ? nil : $includeSpeed,
+                    review: { model.selection = .maintenance }
+                )
+                SmartTile(
+                    symbol: "square.grid.2x2", tint: .orange, title: "Apps",
+                    value: unused == 0 ? "All in use" : "\(unused) unused",
+                    detail: unused == 0 ? "Every app was opened in the last six months." : "Not opened in six months. Remove them with their files in Apps.",
+                    isIncluded: nil,
+                    review: {
+                        model.uninstaller.filter = .unused
+                        model.selection = .uninstaller
+                    }
+                )
+            }
+        }
+    }
+}
+
+private struct SmartTile: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let value: String
+    let detail: String
+    /// nil: review only, nothing for Run to do here.
+    let isIncluded: Binding<Bool>?
+    let review: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                RowIcon(symbol: symbol, color: tint)
+                Text(title).font(.headline)
+                Spacer()
+                if let isIncluded {
+                    Toggle("Include in Run", isOn: isIncluded)
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                        .help(isIncluded.wrappedValue ? "Run includes this" : "Run skips this")
+                }
+            }
+            Text(value)
+                .font(.system(size: 24, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Text(detail).font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Review", action: review)
+                .buttonStyle(.link)
+                .font(.callout)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 178, alignment: .topLeading)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.separator.opacity(0.6)))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The one button: what Run will do, said plainly, then Run.
+private struct RunBar: View {
+    @Environment(AppModel.self) private var model
+    let includeCleanup: Bool
+    let includeSpeed: Bool
+
+    var body: some View {
+        let cleanup = includeCleanup && model.canClean(.checkup)
+        let tasks = includeSpeed ? model.speedTasksDue : []
+        let busy = model.isScanning(.checkup) || model.maintenance.running != nil
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(summary(cleanup: cleanup, tasks: tasks.count)).font(.callout.weight(.semibold))
+                Text(cleanup ? "You'll see the exact list before anything moves." : "Protection and Apps wait for your review.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 12)
+            Button {
+                model.runSmartScan(cleanup: cleanup, speed: !tasks.isEmpty)
+            } label: {
+                Text("Run").frame(minWidth: 70)
+            }
+            .prominentButton()
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .disabled(busy || (!cleanup && tasks.isEmpty))
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .frame(maxWidth: 640)
+        .glass(.capsule)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func summary(cleanup: Bool, tasks: Int) -> String {
+        switch (cleanup, tasks) {
+        case (true, 0): "Move \(Format.bytes(model.checked(for: .checkup).bytes)) to the Trash"
+        case (true, _): "Move \(Format.bytes(model.checked(for: .checkup).bytes)) to the Trash and run \(Format.count(tasks, "quick task"))"
+        case (false, 0): model.isScanning(.checkup) ? "Scanning your Mac…" : "Nothing to run right now"
+        case (false, _): "Run \(Format.count(tasks, "quick task"))"
+        }
     }
 }

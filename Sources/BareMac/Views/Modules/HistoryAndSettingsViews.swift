@@ -106,6 +106,7 @@ struct SettingsView: View {
     @AppStorage(AdvancedMode.key) private var advancedMode = false
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
+    @AppStorage(AutoScan.key) private var autoScan = AutoScan.weekly.rawValue
 
     var body: some View {
         TabView {
@@ -118,6 +119,13 @@ struct SettingsView: View {
                     if let loginError {
                         Text(loginError).font(.callout).foregroundStyle(.red)
                     }
+                }
+                Section("Smart Scan") {
+                    Picker("Scan automatically", selection: $autoScan) {
+                        ForEach(AutoScan.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    Text("BareMac measures on its own while it's open or in the menu bar, and sends one notification when something is worth a look. It never moves anything until you review.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Large & Old Files") {
                     Picker("Show files bigger than", selection: Binding(get: { model.largeFiles.minimumMB }, set: { model.largeFiles.minimumMB = $0 })) {

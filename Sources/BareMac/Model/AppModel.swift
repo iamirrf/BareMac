@@ -106,9 +106,62 @@ final class AppModel {
         watcher.start()
         trashWatcher = watcher
         watchAccess()
+        startAutoScan()
     }
 
     private var accessWatch: Task<Void, Never>?
+    private var autoScanLoop: Task<Void, Never>?
+
+    // MARK: Smart Scan
+
+    /// Quick, harmless upkeep Smart Scan runs when it hasn't run in 30 days. No
+    /// password, nothing removed: they only ask macOS to refresh its own lists.
+    var speedTasksDue: [MaintenanceTask] {
+        MaintenanceTask.all().filter { task in
+            [.reregisterApps, .resetQuickLook].contains(task.id) && !task.needsAdmin
+                && (maintenance.lastRuns[task.id].map { Date().timeIntervalSince($0.date) > 30 * 86_400 } ?? true)
+        }
+    }
+
+    /// Apps not opened in six months, once their facts are read.
+    var unusedAppCount: Int {
+        (inventory.value?.apps ?? []).filter { uninstaller.facts[$0.id]?.isUnused() ?? false }.count
+    }
+
+    /// Smart Scan's Run: the quick upkeep tasks first, then the cleanup review
+    /// sheet. Nothing is moved until the sheet is confirmed.
+    func runSmartScan(cleanup: Bool, speed: Bool) {
+        if speed { maintenance.performAll(speedTasksDue, log: maintenanceLog) }
+        if cleanup { requestClean(.checkup) }
+    }
+
+    /// Scans on a schedule while BareMac is open or in the menu bar. It only
+    /// measures, then sends one notification if something is worth a look.
+    private func startAutoScan() {
+        autoScanLoop?.cancel()
+        autoScanLoop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15 * 60))
+                await self?.autoScanIfDue()
+            }
+        }
+    }
+
+    private func autoScanIfDue() async {
+        guard let interval = AutoScan.current.interval else { return }
+        let last = UserDefaults.standard.object(forKey: AutoScan.lastKey) as? Date ?? .distantPast
+        guard Date().timeIntervalSince(last) >= interval, !isScanning(.checkup), !clean.isPresentingSheet else { return }
+        scan(.checkup)
+        try? await Task.sleep(for: .seconds(2))
+        for _ in 0..<900 where isScanning(.checkup) { try? await Task.sleep(for: .seconds(1)) }
+        let bytes = suggestedBytes
+        let suspicious = protection.audit.value?.findings.filter { $0.level == .suspicious }.count ?? 0
+        guard bytes >= 500_000_000 || suspicious > 0 else { return }
+        var lines: [String] = []
+        if bytes > 0 { lines.append("\(Format.bytes(bytes)) of caches and leftovers can go.") }
+        if suspicious > 0 { lines.append("\(Format.count(suspicious, "background item")) looks suspicious.") }
+        AutoScan.notify(lines.joined(separator: " "))
+    }
 
     /// Full Disk Access can be switched on in System Settings while BareMac is open,
     /// and macOS sends no notice. So BareMac checks for itself: every two seconds
@@ -179,10 +232,15 @@ final class AppModel {
             refreshDisk()
             refreshPermissions()
             maintenance.reload(log: maintenanceLog)
+            UserDefaults.standard.set(Date(), forKey: AutoScan.lastKey)
             Task {
                 await refreshRunningApps()
                 await monitor.sample()
-                loadInventory { [weak self] in self?.scanQuickModules() }
+                loadInventory { [weak self] in
+                    guard let self else { return }
+                    self.scanQuickModules()
+                    self.uninstaller.loadFacts(self.inventory.value?.apps ?? [])
+                }
             }
         case .overview:
             refreshDisk()
