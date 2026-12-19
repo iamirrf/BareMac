@@ -12,7 +12,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white" alt="macOS 14 or later">
   <img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white" alt="Swift 6.0">
-  <img src="https://img.shields.io/badge/version-1.0.0-2f6fdb" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-2.0.0-2f6fdb" alt="Version 2.0.0">
   <img src="https://img.shields.io/badge/network-zero-2ea44f" alt="Zero network activity">
 </p>
 
