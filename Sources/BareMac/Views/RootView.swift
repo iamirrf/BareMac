@@ -121,6 +121,7 @@ struct ModuleView: View {
         case .trash: TrashView()
         case .uninstaller: UninstallerView()
         case .memory: MemoryView()
+        case .maintenance: MaintenanceView()
         case .startupItems: StartupItemsView()
         case .largeFiles: LargeFilesView()
         case .duplicates: DuplicatesView()

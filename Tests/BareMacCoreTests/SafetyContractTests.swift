@@ -82,19 +82,37 @@ struct SafetyContractTests {
         #expect(webLinks.isEmpty, "web addresses may only appear in Links.swift (opened in the user's browser): \(webLinks)")
     }
 
-    @Test("No privileges: no sudo, no helper tools, no authorization")
+    /// The one file allowed to ask macOS for administrator rights: Advanced mode's
+    /// maintenance tasks, each a fixed command, each behind macOS's own password prompt.
+    static let adminRunner = "BareMacCore/Maintenance/AdminRunner.swift"
+
+    @Test("No privileges: no sudo, no helper tools, no authorization; admin only through AdminRunner")
     func noPrivileges() {
         for pattern in [#"\bsudo\b"#, #"AuthorizationExecuteWithPrivileges"#, #"AuthorizationCreate"#, #"SMJobBless"#,
-                        #"SMAppService\.daemon"#, #"\bsetuid\s*\("#, #"with administrator privileges"#] {
+                        #"SMAppService\.daemon"#, #"\bsetuid\s*\("#] {
             #expect(Self.files(matching: pattern).isEmpty, "found \(pattern) in \(Self.files(matching: pattern))")
         }
+        let admin = Self.files(matching: #"with administrator privileges"#)
+        #expect(admin == [Self.adminRunner], "administrator rights requested outside AdminRunner: \(admin)")
     }
 
-    @Test("Only the launchctl wrapper starts other programs")
+    @Test("Only the launchctl wrapper and the maintenance runner start other programs")
     func processesOnlyForLaunchctl() {
+        let allowed: Set<String> = ["BareMacCore/System/LaunchControl.swift", "BareMacCore/Maintenance/CommandRunner.swift"]
         let offenders = Self.files(matching: #"\bProcess\s*\(|posix_spawn|NSTask|(^|[^.\w])system\s*\(|popen\s*\("#)
-            .filter { $0 != "BareMacCore/System/LaunchControl.swift" }
+            .filter { !allowed.contains($0) }
         #expect(offenders.isEmpty, "found process launching in \(offenders)")
+    }
+
+    @Test("Admin tasks are fixed commands that need Advanced mode")
+    func adminTasksAreFixed() {
+        for task in MaintenanceTask.all() {
+            #expect(task.executable.hasPrefix("/"), "\(task.id) must use a full path")
+            if task.needsAdmin { #expect(task.isAdvanced, "\(task.id) needs admin but isn't Advanced") }
+        }
+        let quoted = AdminRunner.shellCommand(MaintenanceTask.all().first { $0.id == .reindexSpotlight }!)
+        #expect(quoted == "'/usr/bin/mdutil' '-E' '/'")
+        #expect(AdminRunner.shellQuote("a'b") == "'a'\\''b'")
     }
 
     @Test("The core library has no UI imports")

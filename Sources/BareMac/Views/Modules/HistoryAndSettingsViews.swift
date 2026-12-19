@@ -114,7 +114,7 @@ struct SettingsView: View {
                     Toggle("Show BareMac in the menu bar", isOn: $showsMenuBar)
                     Text("A small panel with live storage, memory, processor, battery and network numbers. It reads them only while it's open.")
                         .font(.callout).foregroundStyle(.secondary)
-                    Toggle("Open BareMac when you log in", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
+                    Toggle("Open BareMac when you log in", isOn: Binding(get: { opensAtLogin }, set: { setOpensAtLogin($0) }))
                     if let loginError {
                         Text(loginError).font(.callout).foregroundStyle(.red)
                     }
