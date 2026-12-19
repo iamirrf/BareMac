@@ -23,11 +23,6 @@ struct OverviewView: View {
             .frame(maxWidth: 1100)
             .frame(maxWidth: .infinity)
         }
-        .background {
-            Backdrop(tint: .blue)
-                .ignoresSafeArea()
-                .extendsUnderSidebar()
-        }
         .navigationTitle("Overview")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -234,7 +229,7 @@ private struct TrashCard: View {
 
 private struct ModuleGrid: View {
     @Environment(AppModel.self) private var model
-    private let modules: [Module] = [.uninstaller, .largeFiles, .duplicates, .startupItems, .spaceMap, .history]
+    private let modules: [Module] = [.largeFiles, .duplicates, .similarPhotos, .cloud, .spaceMap]
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], spacing: 16) {

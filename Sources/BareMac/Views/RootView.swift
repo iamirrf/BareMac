@@ -9,9 +9,9 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView {
             Sidebar()
-                .navigationSplitViewColumnWidth(min: 214, ideal: 236, max: 300)
+                .navigationSplitViewColumnWidth(min: 230, ideal: 250, max: 300)
         } detail: {
-            ModuleView(module: model.selection)
+            DestinationView(destination: model.selection.destination)
         }
         .sheet(isPresented: sheetBinding) {
             ConfirmSheet().environment(model)
@@ -51,68 +51,109 @@ struct Sidebar: View {
 
     var body: some View {
         List(selection: selection) {
-            ForEach(Module.Section.allCases) { section in
-                let modules = Module.allCases.filter { $0.section == section }
-                if let title = section.title {
-                    Section(title) { rows(modules) }
-                } else {
-                    Section { rows(modules) }
-                }
+            ForEach(Destination.allCases) { destination in
+                SidebarRow(destination: destination, value: value(for: destination), busy: isBusy(destination))
+                    .tag(destination)
             }
         }
         .listStyle(.sidebar)
+        .environment(\.defaultMinListRowHeight, 46)
         .safeAreaInset(edge: .bottom) {
             SafetyFooter()
-                .padding(.horizontal, 14)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 14)
         }
     }
 
-    private var selection: Binding<Module?> {
-        Binding(get: { model.selection }, set: { if let module = $0 { model.selection = module } })
+    private var selection: Binding<Destination?> {
+        Binding(get: { model.selection.destination }, set: { if let destination = $0 { model.open(destination) } })
     }
 
-    @ViewBuilder
-    private func rows(_ modules: [Module]) -> some View {
-        ForEach(modules) { module in
-            Label {
-                Text(module.title)
-            } icon: {
-                Image(systemName: module.symbol)
-            }
-            .badge(badge(for: module))
-            .tag(module)
-            .accessibilityLabel(accessibility(for: module))
+    private func isBusy(_ destination: Destination) -> Bool {
+        destination.modules.contains { model.isScanning($0) }
+    }
+
+    /// One short number per place, measured: what's worth acting on there.
+    private func value(for destination: Destination) -> String? {
+        switch destination {
+        case .cleanup:
+            let bytes = model.suggestedBytes
+            return bytes > 0 ? Format.bytes(bytes) : nil
+        case .protection:
+            let count = model.protection.audit.value?.findings.filter { $0.level == .suspicious }.count ?? 0
+            return count > 0 ? "\(count)" : nil
+        case .speed:
+            return model.monitor.memory.map { Format.percent($0.usedFraction) }
+        case .files:
+            return model.disk.map { Format.bytes($0.availableForImportantUsageBytes) + " free" }
+        default:
+            return nil
         }
-    }
-
-    private func badge(for module: Module) -> Text? {
-        if model.isScanning(module), module != .overview { return Text("…") }
-        return model.badge(for: module).map { Text($0).monospacedDigit() }
-    }
-
-    private func accessibility(for module: Module) -> String {
-        if let badge = model.badge(for: module) { return "\(module.title), \(badge)" }
-        return module.title
     }
 }
 
-/// The promise, always in view.
+/// A sidebar row: a filled icon tile, the name, and one measured number.
+struct SidebarRow: View {
+    let destination: Destination
+    let value: String?
+    let busy: Bool
+
+    var body: some View {
+        HStack(spacing: 11) {
+            Image(systemName: destination.symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(destination.tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(destination.title)
+                .font(.system(size: 14, weight: .medium))
+            Spacer(minLength: 4)
+            if busy {
+                ProgressView().controlSize(.mini)
+            } else if let value {
+                Text(value)
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel([destination.title, value].compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+/// The promise, always in view, in one quiet line.
 struct SafetyFooter: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Label("Trash only, never deleted", systemImage: "arrow.uturn.backward")
-            Label("No internet connection, ever", systemImage: "wifi.slash")
-            Label("Open source", systemImage: "chevron.left.forwardslash.chevron.right")
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .labelStyle(.titleAndIcon)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glass(.rounded(14))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("BareMac only moves items to the Trash, never connects to the internet, and is open source.")
+        Label("Trash first, never deleted. Put Back any time.", systemImage: "arrow.uturn.backward.circle")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("BareMac only moves items to the Trash, and you can put them back at any time.")
+    }
+}
+
+/// One sidebar place: its tabs on top, the selected screen below.
+struct DestinationView: View {
+    @Environment(AppModel.self) private var model
+    let destination: Destination
+
+    var body: some View {
+        ModuleView(module: model.selection)
+            .id(model.selection)
+            .toolbar {
+                if destination.modules.count > 1 {
+                    ToolbarItem(placement: .principal) {
+                        Picker(destination.title, selection: Binding(get: { model.selection }, set: { model.selection = $0 })) {
+                            ForEach(destination.modules) { Text($0.tabTitle).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                }
+            }
     }
 }
 
@@ -121,11 +162,6 @@ struct ModuleView: View {
 
     var body: some View {
         content
-            .background {
-                if module != .overview {
-                    Backdrop(tint: module.tint).extendsUnderSidebar().ignoresSafeArea()
-                }
-            }
     }
 
     @ViewBuilder

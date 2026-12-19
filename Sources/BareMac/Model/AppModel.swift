@@ -10,7 +10,15 @@ final class AppModel {
     let log: ActionLog
     let engine: FileEngine
 
-    var selection: Module = .checkup
+    var selection: Module = .checkup {
+        didSet { lastModule[selection.destination] = selection }
+    }
+    /// The tab last open in each sidebar place, so coming back opens it again.
+    private(set) var lastModule: [Destination: Module] = [:]
+
+    func open(_ destination: Destination) {
+        selection = lastModule[destination] ?? destination.modules[0]
+    }
     private(set) var hasFullDiskAccess = false
     private(set) var disk: DiskSnapshot?
     private(set) var runningApps: Set<String> = []

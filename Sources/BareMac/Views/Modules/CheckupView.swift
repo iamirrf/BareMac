@@ -1,101 +1,63 @@
 import BareMacCore
 import SwiftUI
 
-/// One look at the whole Mac: a health score with its reasons, and everything worth
-/// doing, each measured. Run moves the suggested items in one go, after the usual
-/// review sheet.
+/// One calm look at the whole Mac: a plain headline, how full the disk is, and the
+/// few things worth doing, each with its reason and one button.
 struct CheckupView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let health = HealthScore.compute(model: model)
+        let status = CheckupStatus.compute(model: model)
         let scanning = model.isScanning(.checkup)
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 26) {
-                    HStack(alignment: .center, spacing: 34) {
-                        HealthOrb(score: health.score, scanning: scanning)
-                            .frame(width: 220, height: 220)
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(health.label)
-                                .font(.system(size: 44, weight: .semibold, design: .rounded))
-                            Text("Health \(health.score) out of 100")
-                                .font(.title3).foregroundStyle(.secondary)
-                                .contentTransition(.numericText())
-                            if health.deductions.isEmpty {
-                                Label("Nothing is holding your Mac back right now.", systemImage: "checkmark.seal")
-                                    .foregroundStyle(.green)
-                            }
-                            ForEach(health.deductions) { deduction in
-                                Button {
-                                    model.selection = deduction.module
-                                } label: {
-                                    Label("\(deduction.reason)  −\(deduction.points)", systemImage: "arrow.down.right")
-                                        .font(.callout)
-                                }
-                                .buttonStyle(.plain)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                HStack(alignment: .center, spacing: 32) {
+                    StorageRing(disk: model.disk)
+                        .frame(width: 168, height: 168)
+                    VStack(alignment: .leading, spacing: 10) {
+                        StatusBadge(level: status.level, scanning: scanning)
+                        Text(scanning && status.items.isEmpty ? "Checking your Mac…" : status.headline)
+                            .font(.system(size: 30, weight: .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let disk = model.disk {
+                            Text("\(Format.bytes(disk.availableForImportantUsageBytes)) free of \(Format.bytes(disk.totalBytes))")
+                                .font(.title3)
                                 .foregroundStyle(.secondary)
-                            }
-                            if scanning {
-                                HStack(spacing: 6) {
-                                    ProgressView().controlSize(.small)
-                                    Text("Checking your Mac…").font(.callout).foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(status.items.isEmpty ? "Nothing needs you" : "Worth doing")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                    if status.items.isEmpty {
+                        CheckupCard {
+                            Label(scanning ? "Still checking. This takes a few seconds." : "No space, speed or safety problems found.",
+                                  systemImage: scanning ? "hourglass" : "checkmark.circle")
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    } else {
+                        CheckupCard {
+                            VStack(spacing: 0) {
+                                ForEach(Array(status.items.enumerated()), id: \.element.id) { index, item in
+                                    if index > 0 { Divider().padding(.leading, 46) }
+                                    CheckupRow(item: item)
                                 }
                             }
                         }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.top, 10)
-
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], spacing: 16) {
-                        CheckupTile(
-                            symbol: "sparkles", title: "Cleanup", tint: .teal,
-                            value: Format.bytes(model.checkupSuggestedBytes),
-                            detail: "Caches, logs, build data and leftovers BareMac suggests. Checked again before anything moves.",
-                            module: .systemJunk
-                        )
-                        CheckupTile(
-                            symbol: "checkmark.shield", title: "Protection", tint: .red,
-                            value: model.protection.audit.value.map { $0.flagged.isEmpty ? "All clear" : "\($0.flagged.count) to look at" } ?? "—",
-                            detail: "Background items checked for the signs malware and adware leave.",
-                            module: .protection
-                        )
-                        CheckupTile(
-                            symbol: "memorychip", title: "Memory", tint: .blue,
-                            value: model.monitor.memory.map { MemoryView.pressureTitle($0.pressure) } ?? "—",
-                            detail: model.monitor.memory.map { "\(Format.bytes($0.used)) of \(Format.bytes($0.total)) in use." } ?? "Reading…",
-                            module: .memory
-                        )
-                        CheckupTile(
-                            symbol: "trash", title: "Trash", tint: .gray,
-                            value: model.trash.result.map { Format.bytes($0.total.allocatedBytes) } ?? "—",
-                            detail: "Space comes back when the Trash is emptied.",
-                            module: .trash
-                        )
-                        CheckupTile(
-                            symbol: "wrench.and.screwdriver", title: "Maintenance", tint: .orange,
-                            value: model.maintenance.lastRuns.values.map(\.date).max().map { "Last run \(Format.relative($0))" } ?? "Not run yet",
-                            detail: "Fixed, explained tasks for common slowdowns.",
-                            module: .maintenance
-                        )
-                        CheckupTile(
-                            symbol: "internaldrive", title: "Storage", tint: .indigo,
-                            value: model.disk.map { "\(Format.bytes($0.availableForImportantUsageBytes)) free" } ?? "—",
-                            detail: "See what takes the space in the Space Map.",
-                            module: .spaceMap
-                        )
                     }
                 }
-                .padding(32)
+
+                SafetyPromise()
             }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            let selection = model.checked(for: .checkup)
-            CleanBar(count: selection.count, bytes: selection.bytes, isEnabled: model.canClean(.checkup)) {
-                model.requestClean(.checkup)
-            }
-            .padding(.bottom, 18)
-            .padding(.top, 8)
+            .padding(.horizontal, 36)
+            .padding(.vertical, 30)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle("Check-up")
         .toolbar {
@@ -105,113 +67,134 @@ struct CheckupView: View {
                     .help("Check your Mac again (⌘R)")
             }
         }
-        .onAppear {
-            model.monitor.attach()
-            model.maintenance.reload(log: model.maintenanceLog)
-        }
+        .onAppear { model.monitor.attach() }
         .onDisappear { model.monitor.detach() }
     }
 }
 
-private struct CheckupTile: View {
-    @Environment(AppModel.self) private var model
-    let symbol: String
-    let title: String
-    let tint: Color
-    let value: String
-    let detail: String
-    let module: Module
+private struct StatusBadge: View {
+    let level: CheckupStatus.Level
+    let scanning: Bool
 
     var body: some View {
-        Button {
-            model.selection = module
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: symbol)
-                        .font(.title3)
-                        .foregroundStyle(tint.gradient)
-                        .frame(width: 34, height: 34)
-                        .glass(.rounded(10), tint: tint)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                }
-                Text(title).font(.headline)
-                Text(value)
-                    .font(.system(.title2, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        let (text, symbol, tint): (String, String, Color) = if scanning {
+            ("Checking", "hourglass", .secondary)
+        } else {
+            switch level {
+            case .fine: ("All good", "checkmark.circle.fill", .green)
+            case .worth: ("Worth a look", "info.circle.fill", .orange)
+            case .urgent: ("Needs attention", "exclamationmark.circle.fill", .red)
             }
-            .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .glass(.rounded(22), tint: tint, interactive: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens \(module.title)")
+        Label(text, systemImage: symbol)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(tint)
     }
 }
 
-/// BareMac's own hero: a glowing glass orb whose color follows the health score. It
-/// breathes slowly, spins up while checking, and holds still with Reduce Motion.
-struct HealthOrb: View {
-    let score: Int
-    let scanning: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// A still ring: how much of the disk is used. No animation, no glow.
+struct StorageRing: View {
+    let disk: DiskSnapshot?
 
-    private var colors: [Color] {
-        switch score {
-        case 75...: [.mint, .teal, .blue]
-        case 55..<75: [.yellow, .orange, .pink]
-        default: [.orange, .red, .purple]
+    var body: some View {
+        let used = disk.map { $0.totalBytes > 0 ? 1 - Double($0.availableForImportantUsageBytes) / Double($0.totalBytes) : 0 } ?? 0
+        let tint: Color = used > 0.9 ? .red : used > 0.8 ? .orange : .accentColor
+        ZStack {
+            Circle().stroke(.quaternary, lineWidth: 14)
+            Circle()
+                .trim(from: 0, to: max(0.001, min(1, used)))
+                .stroke(tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 2) {
+                Text(disk == nil ? "—" : Format.percent(used))
+                    .font(.system(size: 30, weight: .semibold))
+                    .monospacedDigit()
+                Text("used").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(7)
+        .accessibilityElement()
+        .accessibilityLabel(disk == nil ? "Disk usage unknown" : "Disk \(Format.percent(used)) used")
+    }
+}
+
+private struct CheckupRow: View {
+    @Environment(AppModel.self) private var model
+    let item: CheckupStatus.Item
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: item.symbol)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(color)
+                .frame(width: 32, height: 32)
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.title).font(.body.weight(.semibold))
+                Text(item.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            if let button = item.button, let action = item.action {
+                if action == .cleanSuggested {
+                    Button(button) { perform(action) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!model.canClean(.checkup))
+                } else {
+                    Button(button) { perform(action) }
+                }
+            }
+        }
+        .padding(.vertical, 12)
+    }
+
+    private var color: Color {
+        switch item.level {
+        case .urgent: .red
+        case .worth: .orange
+        case .fine: .accentColor
         }
     }
 
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
-            let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context, size in
-                let side = min(size.width, size.height)
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let breathe = 1 + 0.025 * sin(t * 1.3)
-                let radius = side / 2 * 0.86 * breathe
+    private func perform(_ action: CheckupStatus.Action) {
+        switch action {
+        case .cleanSuggested: model.requestClean(.checkup)
+        case .open(let module): model.selection = module
+        }
+    }
+}
 
-                // Outer glow.
-                context.drawLayer { layer in
-                    layer.addFilter(.blur(radius: side * 0.08))
-                    layer.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                               with: .color(colors[1].opacity(0.45)))
-                }
-                // Body: moving color fields inside a circle.
-                let body = Path(ellipseIn: CGRect(x: center.x - radius * 0.9, y: center.y - radius * 0.9, width: radius * 1.8, height: radius * 1.8))
-                context.drawLayer { layer in
-                    layer.clip(to: body)
-                    layer.fill(body, with: .color(colors[2].opacity(0.85)))
-                    let speed = scanning ? 1.6 : 0.35
-                    layer.addFilter(.blur(radius: radius * 0.25))
-                    for (index, color) in colors.enumerated() {
-                        let angle = t * speed + Double(index) * 2.1
-                        let offset = CGPoint(x: cos(angle) * radius * 0.35, y: sin(angle * 1.2) * radius * 0.35)
-                        let blob = radius * 0.95
-                        layer.fill(Path(ellipseIn: CGRect(x: center.x + offset.x - blob / 2, y: center.y + offset.y - blob / 2, width: blob, height: blob)),
-                                   with: .color(color))
-                    }
-                }
-                // Glass rim and highlight.
-                context.stroke(body, with: .color(.white.opacity(0.35)), lineWidth: 1.2)
-                let highlight = Path(ellipseIn: CGRect(x: center.x - radius * 0.55, y: center.y - radius * 0.78, width: radius * 0.9, height: radius * 0.42))
-                context.drawLayer { layer in
-                    layer.addFilter(.blur(radius: radius * 0.08))
-                    layer.fill(highlight, with: .color(.white.opacity(0.28)))
-                }
-                // Score in the middle.
-                let text = Text("\(score)").font(.system(size: side * 0.24, weight: .semibold, design: .rounded)).foregroundStyle(.white)
-                context.draw(text, at: center)
+struct CheckupCard<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator.opacity(0.6)))
+    }
+}
+
+/// The three promises behind every clean, said once, where people decide.
+struct SafetyPromise: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 22) {
+            promise("eye", "You review first", "Nothing moves until you've seen the list.")
+            promise("trash", "Trash, not delete", "Items go to the Trash, where they stay until you empty it.")
+            promise("arrow.uturn.backward", "Put Back any time", "History returns anything to where it was.")
+        }
+        .padding(.top, 4)
+    }
+
+    private func promise(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.callout.weight(.semibold))
+                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel("Health score \(score) out of 100")
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

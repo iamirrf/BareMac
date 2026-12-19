@@ -50,7 +50,6 @@ struct OnboardingView: View {
             .glass(.rounded(0))
         }
         .frame(width: 640, height: 520)
-        .background(Backdrop(tint: .pink).ignoresSafeArea())
         .interactiveDismissDisabled()
     }
 
@@ -67,9 +66,10 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 22) {
-            HealthOrb(score: 92, scanning: false).frame(width: 180, height: 180)
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 128, height: 128)
+                .accessibilityHidden(true)
             Text("Meet BareMac")
-                .font(.system(size: 40, weight: .semibold, design: .rounded))
+                .font(.system(size: 40, weight: .semibold))
             Text("Your Mac's storage, memory, protection and upkeep in one calm place. Every number is measured, every path is shown, and everything it moves can be put back.")
                 .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .frame(maxWidth: 460)
@@ -79,7 +79,7 @@ struct OnboardingView: View {
 
     private var promises: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Seven promises").font(.system(size: 30, weight: .semibold, design: .rounded))
+            Text("How BareMac works").font(.system(size: 30, weight: .semibold))
             promise("arrow.uturn.backward", "Trash first", "Everything BareMac moves goes to the Trash, logged, with Put Back.")
             promise("wifi.slash", "Offline", "No analytics, no accounts, no update checks unless you turn them on.")
             promise("lock.open", "No hidden helpers", "Tasks that need your password ask macOS for it each time. Nothing stays installed.")
@@ -110,7 +110,7 @@ struct OnboardingView: View {
                 .foregroundStyle(model.hasFullDiskAccess ? .green : .orange)
                 .contentTransition(.symbolEffect(.replace))
             Text(model.hasFullDiskAccess ? "Full Disk Access is on" : "Let BareMac see everything")
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                .font(.system(size: 30, weight: .semibold))
             Text("With Full Disk Access, BareMac can measure your Trash, Mail downloads, device backups, App Store app caches and app permissions. It reads names and sizes, and nothing leaves your Mac. You can skip this and allow it later.")
                 .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 480)
             if !model.hasFullDiskAccess {
@@ -128,9 +128,9 @@ struct OnboardingView: View {
 
     private var ready: some View {
         VStack(spacing: 20) {
-            HealthOrb(score: 92, scanning: true).frame(width: 150, height: 150)
-            Text("Ready for your first check-up").font(.system(size: 30, weight: .semibold, design: .rounded))
-            Text("It takes about a minute. BareMac measures caches, build data, leftovers and the Trash, checks background items, and reads memory. Nothing moves until you review the list.")
+            Image(systemName: "stethoscope").font(.system(size: 56, weight: .light)).foregroundStyle(.tint)
+            Text("Ready when you are").font(.system(size: 30, weight: .semibold))
+            Text("The first check-up takes about a minute. It only measures. Nothing moves until you review the list and say so.")
                 .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 480)
             Text("BareMac also lives in your menu bar, with live numbers when you click it.")
                 .font(.callout).foregroundStyle(.secondary)

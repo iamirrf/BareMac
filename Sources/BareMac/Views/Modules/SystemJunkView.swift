@@ -56,7 +56,7 @@ struct SystemJunkView: View {
     }
 
     private func badges(_ item: FoundItem) -> [Tag] {
-        item.isSuggested ? [Tag(text: "Suggested", tint: .green)] : []
+        item.isSuggested ? [Tag(text: "Safe to clean", symbol: "checkmark.shield", tint: .green)] : []
     }
 }
 
@@ -95,7 +95,7 @@ struct LeftoversView: View {
                                     .foregroundStyle(.secondary)
                             }
                             ForEach(group.items) { item in
-                                ItemRow(item: item, isChecked: store.isChecked(item), badges: item.isSuggested ? [Tag(text: "Suggested", tint: .green)] : [], showOwnerIcon: false) {
+                                ItemRow(item: item, isChecked: store.isChecked(item), badges: item.isSuggested ? [Tag(text: "Safe to clean", symbol: "checkmark.shield", tint: .green)] : [], showOwnerIcon: false) {
                                     store.toggle(item)
                                 }
                             }

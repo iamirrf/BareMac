@@ -25,7 +25,7 @@ jobs:
           defaults write BareMac hasOnboarded -bool true
           for look in light dark; do
             BAREMAC_DEMO_HOME="$RUNNER_TEMP/demo-home" BAREMAC_SNAPSHOT_DIR="$PWD/screens" BAREMAC_APPEARANCE=$look \
-              timeout 300 "$BIN" || true
+              perl -e 'alarm shift; exec @ARGV' 300 "$BIN" || true
           done
           ls -l screens
       - uses: actions/upload-artifact@v4

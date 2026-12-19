@@ -56,7 +56,7 @@ struct DeveloperView: View {
 
     private func badges(_ item: FoundItem) -> [Tag] {
         var tags: [Tag] = []
-        if item.isSuggested { tags.append(Tag(text: "Suggested", tint: .green)) }
+        if item.isSuggested { tags.append(Tag(text: "Safe to clean", symbol: "checkmark.shield", tint: .green)) }
         if item.url.path.contains("/.ollama/") || item.url.path.contains("/huggingface/") || item.url.path.contains("lm-studio") || item.url.path.contains(".lmstudio") {
             tags.append(Tag(text: "Model", tint: .purple))
         }

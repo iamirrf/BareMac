@@ -24,7 +24,7 @@ struct ConfirmSheet: View {
             }
         }
         .frame(width: 620)
-        .frame(minHeight: 260, maxHeight: 640)
+        .frame(minHeight: 260, maxHeight: 680)
         .interactiveDismissDisabled(clean.stage != .confirming)
     }
 
@@ -56,7 +56,13 @@ struct ConfirmSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)
         .padding(.top, 22)
-        .padding(.bottom, 14)
+        .padding(.bottom, 12)
+
+        if !preview.lines.isEmpty {
+            SafetyFacts(rebuildable: preview.lines.allSatisfy { Self.rebuildable.contains($0.entry.category) })
+                .padding(.horizontal, 24)
+                .padding(.bottom, 14)
+        }
 
         List {
             if !preview.lines.isEmpty {
@@ -101,9 +107,6 @@ struct ConfirmSheet: View {
         .frame(minHeight: 160)
 
         HStack {
-            Label("Nothing is deleted. You can put it all back.", systemImage: "arrow.uturn.backward")
-                .font(.caption)
-                .foregroundStyle(.secondary)
             Spacer()
             Button("Cancel") { model.clean.cancel(engine: model.engine) }
                 .keyboardShortcut(.cancelAction)
@@ -117,10 +120,46 @@ struct ConfirmSheet: View {
         .padding(18)
     }
 
+    /// Kinds of item that apps recreate on their own when they need them again.
+    static let rebuildable: Set<CleanCategory> = [.userCache, .containerCache, .log, .developerCache]
+
     private func subtitle(_ preview: CleanPreview) -> String {
         if preview.lines.isEmpty {
             return "BareMac checked every item again and none of them can be moved safely. The reasons are below."
         }
-        return "These \(Format.count(preview.lines.count, "item")) from \(preview.origin) go to the Trash. They stay there until you empty the Trash in Finder, and you can put them back from History at any time."
+        return "\(Format.count(preview.lines.count, "item")) from \(preview.origin), measured again just now."
+    }
+}
+
+/// Why this is safe, in three short facts, right above the list.
+private struct SafetyFacts: View {
+    let rebuildable: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            fact("trash", "Goes to the Trash", "Not deleted. It stays there until you empty it.")
+            if rebuildable {
+                fact("arrow.triangle.2.circlepath", "Apps rebuild these", "Caches and logs come back on their own when needed.")
+            } else {
+                fact("checklist", "Only what you picked", "Each item was checked against BareMac's safe list.")
+            }
+            fact("arrow.uturn.backward", "Put Back any time", "History returns every item to where it was.")
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green.opacity(0.25)))
+    }
+
+    private func fact(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(.green).frame(width: 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.callout.weight(.semibold))
+                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

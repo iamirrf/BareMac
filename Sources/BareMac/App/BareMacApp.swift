@@ -87,11 +87,9 @@ struct BareMacCommands: Commands {
         }
 
         CommandGroup(before: .sidebar) {
-            ForEach(Module.allCases) { module in
-                if let key = module.shortcut {
-                    Button(module.title) { model.selection = module }
-                        .keyboardShortcut(key)
-                }
+            ForEach(Destination.allCases) { destination in
+                Button(destination.title) { model.open(destination) }
+                    .keyboardShortcut(destination.shortcut)
             }
             Divider()
         }
