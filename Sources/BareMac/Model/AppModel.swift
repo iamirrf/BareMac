@@ -39,6 +39,7 @@ final class AppModel {
     let maintenanceLog: MaintenanceLog
 
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var trashWatcher: TrashWatcher?
 
     convenience init() {
         #if DEBUG
@@ -86,6 +87,15 @@ final class AppModel {
         history.reload(log: log)
         await refreshRunningApps()
         loadInventory { [weak self] in self?.scanQuickModules() }
+        let watcher = TrashWatcher(home: environment.home) { [weak self] _ in
+            guard let self else { return }
+            self.loadInventory { [weak self] in
+                guard let self else { return }
+                self.leftovers.scan(self.context)
+            }
+        }
+        watcher.start()
+        trashWatcher = watcher
     }
 
     /// Coming back to BareMac (for example from System Settings) re-checks permissions.

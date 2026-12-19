@@ -50,7 +50,7 @@ struct OnboardingView: View {
             .glass(.rounded(0))
         }
         .frame(width: 640, height: 520)
-        .background(BackdropGradient(tint: .pink))
+        .background(Backdrop(tint: .pink).ignoresSafeArea())
         .interactiveDismissDisabled()
     }
 
@@ -136,20 +136,5 @@ struct OnboardingView: View {
                 .font(.callout).foregroundStyle(.secondary)
         }
         .padding(30)
-    }
-}
-
-/// A slow, deep gradient behind a screen, tinted per module.
-struct BackdropGradient: View {
-    var tint: Color
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        ZStack {
-            (colorScheme == .dark ? Color.black : Color.white)
-            RadialGradient(colors: [tint.opacity(colorScheme == .dark ? 0.35 : 0.18), .clear], center: .topTrailing, startRadius: 20, endRadius: 520)
-            RadialGradient(colors: [Color.blue.opacity(colorScheme == .dark ? 0.30 : 0.14), .clear], center: .bottomLeading, startRadius: 20, endRadius: 560)
-        }
-        .ignoresSafeArea()
     }
 }

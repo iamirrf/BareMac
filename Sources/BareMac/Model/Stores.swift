@@ -123,9 +123,28 @@ final class LeftoversStore: Checklist {
 
 @MainActor @Observable
 final class UninstallerStore: Checklist {
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All", unused = "Unused", appStore = "App Store", intel = "Intel"
+        var id: String { rawValue }
+    }
+
     let footprint = ScanTask<AppFootprint>()
     var checked: Set<String> = []
     var search = ""
+    var filter: Filter = .all
+    /// Read in the background after the app list loads, keyed by app path.
+    private(set) var facts: [String: AppFacts] = [:]
+
+    func loadFacts(_ apps: [InstalledApp]) {
+        let missing = apps.filter { facts[$0.id] == nil }
+        guard !missing.isEmpty else { return }
+        Task {
+            let read = await Task.detached(priority: .utility) {
+                Dictionary(uniqueKeysWithValues: missing.map { ($0.id, AppFacts.read($0)) })
+            }.value
+            facts.merge(read) { _, new in new }
+        }
+    }
     private(set) var selectedAppID: String?
 
     var result: AppFootprint? { footprint.value }
@@ -136,9 +155,15 @@ final class UninstallerStore: Checklist {
     func apps(_ context: ScanContext) -> [InstalledApp] {
         guard let inventory = context.inventory else { return [] }
         let all = AppFootprintScanner(environment: context.environment, policy: context.policy, inventory: inventory).uninstallableApps()
+        let filtered: [InstalledApp] = switch filter {
+        case .all: all
+        case .unused: all.filter { facts[$0.id]?.isUnused() ?? false }
+        case .appStore: all.filter { facts[$0.id]?.source == .appStore }
+        case .intel: all.filter { facts[$0.id]?.isIntelOnly ?? false }
+        }
         let query = search.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return all }
-        return all.filter { $0.name.localizedCaseInsensitiveContains(query) || $0.bundleIdentifier.localizedCaseInsensitiveContains(query) }
+        guard !query.isEmpty else { return filtered }
+        return filtered.filter { $0.name.localizedCaseInsensitiveContains(query) || $0.bundleIdentifier.localizedCaseInsensitiveContains(query) }
     }
 
     func select(_ app: InstalledApp, context: ScanContext) {

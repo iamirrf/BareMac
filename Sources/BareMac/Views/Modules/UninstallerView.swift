@@ -11,8 +11,15 @@ struct UninstallerView: View {
             VStack(spacing: 0) {
                 TextField("Search apps", text: $store.search)
                     .textFieldStyle(.roundedBorder)
-                    .padding(12)
+                    .padding([.horizontal, .top], 12)
                     .accessibilityLabel("Search installed apps")
+                Picker("Show", selection: $store.filter) {
+                    ForEach(UninstallerStore.Filter.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(12)
+                .help("Unused: not opened in six months. Intel: needs Rosetta on Apple silicon.")
                 if model.inventory.value == nil {
                     VStack(spacing: 10) {
                         ProgressView()
@@ -26,7 +33,7 @@ struct UninstallerView: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(app.name).lineLimit(1)
                                     .help(app.name)
-                                Text(app.version.map { "Version \($0)" } ?? app.bundleIdentifier)
+                                Text(caption(app, facts: store.facts[app.id]))
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                     .help(app.bundleIdentifier)
                             }
@@ -51,6 +58,18 @@ struct UninstallerView: View {
             detail
         }
         .navigationTitle(Module.uninstaller.title)
+        .onAppear { if let inventory = model.inventory.value { store.loadFacts(inventory.apps) } }
+        .onChange(of: model.inventory.value?.apps.count) { if let inventory = model.inventory.value { store.loadFacts(inventory.apps) } }
+    }
+
+    private func caption(_ app: InstalledApp, facts: AppFacts?) -> String {
+        var parts: [String] = []
+        if let version = app.version { parts.append("Version \(version)") }
+        if let facts {
+            parts.append(facts.lastUsed.map { "opened \(Format.relative($0))" } ?? "never opened")
+            if facts.isIntelOnly { parts.append("Intel") }
+        }
+        return parts.isEmpty ? app.bundleIdentifier : parts.joined(separator: " · ")
     }
 
     private func appSelection(_ apps: [InstalledApp]) -> Binding<String?> {

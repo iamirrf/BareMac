@@ -27,6 +27,9 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.didBecomeActive()
         }
+        .onReceive(NotificationCenter.default.publisher(for: TrashWatcher.openLeftovers)) { _ in
+            model.selection = .leftovers
+        }
     }
 
     private var sheetBinding: Binding<Bool> {
@@ -117,6 +120,16 @@ struct ModuleView: View {
     let module: Module
 
     var body: some View {
+        content
+            .background {
+                if module != .overview {
+                    Backdrop(tint: module.tint).extendsUnderSidebar().ignoresSafeArea()
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch module {
         case .checkup: CheckupView()
         case .overview: OverviewView()

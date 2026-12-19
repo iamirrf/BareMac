@@ -1,6 +1,7 @@
 import AppKit
 import BareMacCore
 import SwiftUI
+import UserNotifications
 
 @main
 struct BareMacApp: App {
@@ -41,8 +42,20 @@ struct BareMacApp: App {
     @AppStorage(AppDelegate.menuBarKey) private var showsMenuBar = true
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     static let menuBarKey = "showsMenuBar"
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    /// Clicking "Slack is in the Trash" opens App Leftovers.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        await MainActor.run {
+            NotificationCenter.default.post(name: TrashWatcher.openLeftovers, object: nil)
+            NSApplication.shared.activate()
+        }
+    }
 
     /// With the menu bar panel on, closing the window keeps BareMac in the menu bar.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
