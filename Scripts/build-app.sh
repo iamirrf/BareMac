@@ -51,9 +51,14 @@ plutil -lint "$APP/Contents/Info.plist" >/dev/null
 # App icon: an Icon Composer document if there is one, else a plain .icns.
 if [[ -d Resources/AppIcon.icon ]]; then
   TMP="$(mktemp -d)"
-  xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --platform macosx \
+  # macOS 26 draws the layers as real Liquid Glass. If this Xcode can't compile
+  # the document, fall back to the flat .icns so the app always has an icon.
+  if ! xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --platform macosx \
     --minimum-deployment-target 14.0 --app-icon AppIcon --include-all-app-icons \
-    --output-partial-info-plist "$TMP/partial.plist" --output-format human-readable-text >/dev/null
+    --output-partial-info-plist "$TMP/partial.plist" --output-format human-readable-text; then
+    echo "warning: actool couldn't compile AppIcon.icon; using AppIcon.icns" >&2
+  fi
+  [[ -f "$APP/Contents/Resources/AppIcon.icns" ]] || cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
   rm -rf "$TMP"
 elif [[ -f Resources/AppIcon.icns ]]; then
   cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
