@@ -29,6 +29,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// Which sidebar group the screen sits in.
     var section: Section {
         switch self {
         case .overview: .main
@@ -39,6 +40,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// The name shown in the sidebar and the window title.
     var title: String {
         switch self {
         case .overview: "Overview"
@@ -54,6 +56,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// The SF Symbol shown beside the name in the sidebar.
     var symbol: String {
         switch self {
         case .overview: "internaldrive"
