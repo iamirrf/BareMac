@@ -126,14 +126,20 @@ struct Backdrop: View {
         if reduceTransparency {
             Color(nsColor: .windowBackgroundColor)
         } else {
-            let strength = colorScheme == .dark ? 0.32 : 0.22
             ZStack {
                 Color(nsColor: .windowBackgroundColor)
-                RadialGradient(colors: [tint.opacity(strength), .clear], center: .topLeading, startRadius: 0, endRadius: 620)
-                RadialGradient(colors: [tint.opacity(strength * 0.7), .clear], center: .topTrailing, startRadius: 0, endRadius: 520)
-                RadialGradient(colors: [tint.opacity(strength * 0.6), .clear], center: .bottom, startRadius: 0, endRadius: 700)
+                glow(1, center: .topLeading, endRadius: 620)
+                glow(0.7, center: .topTrailing, endRadius: 520)
+                glow(0.6, center: .bottom, endRadius: 700)
             }
         }
+    }
+
+    /// One tint wash in the backdrop: the tint at the given share of the
+    /// full strength, fading to clear from the given point.
+    private func glow(_ factor: Double, center: UnitPoint, endRadius: CGFloat) -> RadialGradient {
+        let strength = (colorScheme == .dark ? 0.32 : 0.22) * factor
+        return RadialGradient(colors: [tint.opacity(strength), .clear], center: center, startRadius: 0, endRadius: endRadius)
     }
 }
 
