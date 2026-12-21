@@ -13,22 +13,18 @@ enum Workspace {
         NSWorkspace.shared.open(url)
     }
 
+    /// The three settings shortcuts below open a System Settings page
+    /// through the same open path as everything else in this enum.
     static func openFullDiskAccessSettings() {
-        openSettings(Permissions.fullDiskAccessSettingsURL)
+        open(Permissions.fullDiskAccessSettingsURL)
     }
 
     static func openAppManagementSettings() {
-        openSettings(Permissions.appManagementSettingsURL)
+        open(Permissions.appManagementSettingsURL)
     }
 
     static func openLoginItemsSettings() {
-        openSettings(Permissions.loginItemsSettingsURL)
-    }
-
-    /// Opens one System Settings page. The three settings shortcuts above
-    /// share this single path, so how a settings page opens lives in one place.
-    private static func openSettings(_ url: URL) {
-        NSWorkspace.shared.open(url)
+        open(Permissions.loginItemsSettingsURL)
     }
 
     static func openTrash(home: URL) {
