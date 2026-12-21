@@ -2,6 +2,11 @@ import AppKit
 import BareMacCore
 import SwiftUI
 
+/// The app shell: sidebar on the left, the selected module on the right.
+///
+/// RootView also owns the two modal surfaces, the confirm sheet and the
+/// error alert, and tells the model when the app becomes active so stale
+/// scans can refresh.
 struct RootView: View {
     @Environment(AppModel.self) private var model
 
@@ -25,6 +30,9 @@ struct RootView: View {
         }
     }
 
+    /// Dismissing the sheet while a clean is still at the confirm stage
+    /// cancels that clean, so closing the sheet never leaves a staged
+    /// clean waiting behind it.
     private var sheetBinding: Binding<Bool> {
         Binding(
             get: { model.clean.isPresentingSheet },
@@ -34,11 +42,15 @@ struct RootView: View {
         )
     }
 
+    /// The alert shows exactly while the model carries an error message,
+    /// and dismissing it clears that message.
     private var errorBinding: Binding<Bool> {
         Binding(get: { model.clean.errorMessage != nil }, set: { if !$0 { model.clean.errorMessage = nil } })
     }
 }
 
+/// The module list, grouped by section, with the safety promise pinned
+/// below it where it stays in view.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
 
@@ -61,6 +73,9 @@ struct Sidebar: View {
         }
     }
 
+    /// List selection is optional, but the model always has a module on
+    /// screen, so an empty selection is ignored instead of blanking the
+    /// detail pane.
     private var selection: Binding<Module?> {
         Binding(get: { model.selection }, set: { if let module = $0 { model.selection = module } })
     }
@@ -109,6 +124,8 @@ struct SafetyFooter: View {
     }
 }
 
+/// Routes the selected module to its screen. Every module case maps to
+/// exactly one view, so the switch stays exhaustive as modules are added.
 struct ModuleView: View {
     let module: Module
 
