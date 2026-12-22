@@ -28,7 +28,7 @@ enum Workspace {
     }
 
     static func openTrash(home: URL) {
-        NSWorkspace.shared.open(LibraryPaths(home: home).trash)
+        open(LibraryPaths(home: home).trash)
     }
 
     static func copyPath(_ url: URL) {
