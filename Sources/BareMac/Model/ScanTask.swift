@@ -12,18 +12,29 @@ final class ScanTask<Value: Sendable> {
         case idle, running, finished, failed
     }
 
+    /// Where the scan stands. Screens read this to decide between a spinner,
+    /// the result, and the error state.
     private(set) var status: Status = .idle
+    /// The latest progress update from the running scan, cleared when it ends.
     private(set) var progress: ScanProgress?
+    /// The last finished result. Kept across a rescan so screens stay populated.
     private(set) var value: Value?
+    /// The failure text for the most recent scan, cleared when a new one starts.
     private(set) var errorMessage: String?
+    /// When the last scan finished, so screens can show how fresh the result is.
     private(set) var finishedAt: Date?
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
+    /// True while a scan is in flight.
     var isRunning: Bool { status == .running }
+    /// True once any scan has produced a result worth showing.
     var hasValue: Bool { value != nil }
 
+    /// Starts a scan, cancelling the one before it. Progress updates and the
+    /// result only land while this run is still the latest generation, so a
+    /// cancelled scan can never overwrite a newer one.
     func run(
         _ work: @escaping @Sendable (@escaping ProgressHandler) async throws -> Value,
         onFinish: (@MainActor (Value) -> Void)? = nil
@@ -62,11 +73,14 @@ final class ScanTask<Value: Sendable> {
         }
     }
 
+    /// Takes one progress update, ignoring updates from an older generation
+    /// or arriving after the scan has already ended.
     private func receive(_ update: ScanProgress, generation expected: Int) {
         guard generation == expected, status == .running else { return }
         progress = update
     }
 
+    /// Cancels the running scan. The status settles when the work notices.
     func cancel() {
         task?.cancel()
     }
