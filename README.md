@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="website/assets/banner.png" width="880" alt="BareMac — the Mac cleaner that shows its work">
+  <img src="website/assets/banner.svg" width="880" alt="BareMac — the Mac cleaner that shows its work">
 </p>
 
 <p align="center">
