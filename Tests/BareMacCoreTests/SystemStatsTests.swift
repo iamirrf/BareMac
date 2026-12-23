@@ -53,4 +53,16 @@ struct SystemStatsTests {
 
 private extension UInt64 {
     var asInt64: Int64 { Int64(clamping: self) }
+
+    @Test("Battery health is read from the top level or from BatteryData")
+    func batteryHealth() {
+        let flat: [String: Any] = ["DesignCapacity": 5000, "NominalChargeCapacity": 4500]
+        let nested: [String: Any] = ["CycleCount": 186, "BatteryData": ["DesignCapacity": 5000, "NominalChargeCapacity": 4500]]
+        let rawOnly: [String: Any] = ["BatteryData": ["DesignCapacity": 5000, "AppleRawMaxCapacity": 4000]]
+        #expect(BatteryStats.health(in: flat) == 0.9)
+        #expect(BatteryStats.health(in: nested) == 0.9)
+        #expect(BatteryStats.health(in: rawOnly) == 0.8)
+        #expect(BatteryStats.health(in: ["CycleCount": 186]) == nil)
+        #expect(BatteryStats.health(in: ["DesignCapacity": 0, "NominalChargeCapacity": 10]) == nil)
+    }
 }

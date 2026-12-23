@@ -135,6 +135,22 @@ public struct DeveloperZone: Sendable, Hashable, Identifiable {
                       users: ["com.google.android.studio"]),
         DeveloperZone(id: "pkg.cocoapodsRepos", group: .packages, path: ".cocoapods/repos", shape: .children,
                       title: "CocoaPods spec repos", explanation: "Copies of CocoaPods spec repositories. pod install fetches them again.", suggested: false),
+        DeveloperZone(id: "pkg.uv", group: .packages, path: ".cache/uv", shape: .whole,
+                      title: "uv cache", explanation: "Python packages uv downloaded before. uv downloads them again when needed.", suggested: true),
+        DeveloperZone(id: "pkg.yarn", group: .packages, path: ".yarn/berry/cache", shape: .whole,
+                      title: "Yarn cache", explanation: "Packages Yarn downloaded before. Yarn downloads them again when needed.", suggested: true),
+        DeveloperZone(id: "pkg.nodeGyp", group: .packages, path: ".node-gyp", shape: .whole,
+                      title: "Node build headers", explanation: "Headers for building Node add-ons. They're downloaded again when needed.", suggested: true),
+        DeveloperZone(id: "pkg.composer", group: .packages, path: ".composer/cache", shape: .whole,
+                      title: "Composer cache", explanation: "PHP packages Composer downloaded before. Composer downloads them again when needed.", suggested: true),
+        DeveloperZone(id: "pkg.preCommit", group: .packages, path: ".cache/pre-commit", shape: .whole,
+                      title: "pre-commit environments", explanation: "Tools pre-commit set up for your hooks. It sets them up again on the next commit.", suggested: true),
+        DeveloperZone(id: "pkg.puppeteer", group: .packages, path: ".cache/puppeteer", shape: .whole,
+                      title: "Puppeteer browsers", explanation: "Browsers Puppeteer downloaded for tests. Reinstall Puppeteer in a project to get them back.", suggested: false),
+        DeveloperZone(id: "pkg.maven", group: .packages, path: ".m2/repository", shape: .whole,
+                      title: "Maven repository", explanation: "Libraries Maven downloaded, and any you installed yourself. Maven downloads public ones again.", suggested: false),
+        DeveloperZone(id: "pkg.nuget", group: .packages, path: ".nuget/packages", shape: .whole,
+                      title: "NuGet packages", explanation: "Packages .NET projects share. dotnet restore downloads them again.", suggested: false),
     ]
 
     /// Electron and Chromium-based apps keep web caches inside Application Support.
@@ -157,6 +173,8 @@ public struct DeveloperZone: Sendable, Hashable, Identifiable {
                       title: "LM Studio models", explanation: "Local AI models downloaded in older versions of LM Studio, grouped by publisher.", suggested: false),
         DeveloperZone(id: "ai.whisper", group: .aiModels, path: ".cache/whisper", shape: .whole,
                       title: "Whisper models", explanation: "Speech-to-text models downloaded by Whisper tools.", suggested: false),
+        DeveloperZone(id: "ai.torch", group: .aiModels, path: ".cache/torch/hub", shape: .whole,
+                      title: "PyTorch models", explanation: "Models PyTorch downloaded from its hub. It downloads them again when a script needs them.", suggested: false),
     ]
 }
 

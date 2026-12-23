@@ -67,22 +67,22 @@ struct SizeLabel: View {
     }
 }
 
-/// One found item: checkbox, icon, name, plain explanation, path and measured size.
+/// One found item: tick, icon, name and measured size. What it is shows on hover.
 /// Information-only items show why they can't be selected.
 struct ItemRow: View {
-    @Environment(AppModel.self) private var model
-
     let item: FoundItem
     let isChecked: Bool
     var canCheck: Bool = true
     var badges: [Tag] = []
     var showOwnerIcon = true
+    /// The note is already written above the list, so the row only marks it.
+    var isNoteShared = false
     let onToggle: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Toggle(isOn: Binding(get: { isChecked }, set: { _ in onToggle() })) { EmptyView() }
-                .toggleStyle(.checkbox)
+                .toggleStyle(NeutralCheck())
                 .labelsHidden()
                 .disabled(!item.isCleanable || (!canCheck && !isChecked))
                 .accessibilityLabel("Include \(item.name)")
@@ -96,38 +96,33 @@ struct ItemRow: View {
                         .font(.body.weight(.medium))
                         .lineLimit(1)
                     ForEach(Array(badges.enumerated()), id: \.offset) { $0.element }
-                    if !item.isCleanable {
-                        Tag(text: "Info only", symbol: "info.circle")
+                    if !item.isCleanable { Tag(text: "Info only") }
+                    if isNoteShared, let note = item.note {
+                        Image(systemName: "exclamationmark.circle").font(.caption).foregroundStyle(Neutral.ochre).help(note)
                     }
                 }
-                Text(item.explanation)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                if let note = item.note {
+                if let note = item.note, !isNoteShared {
                     Label(note, systemImage: "exclamationmark.circle")
                         .font(.caption)
-                        .foregroundStyle(.orange)
-                        .lineLimit(2)
+                        .foregroundStyle(Neutral.ochre)
+                        .lineLimit(1)
+                        .help(note)
                 }
                 if let reason = item.infoReason {
                     Label(reason, systemImage: "info.circle")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(3)
+                        .lineLimit(1)
+                        .help(reason)
                 }
-                Text(Format.path(item.url, home: model.environment.home))
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(item.url.path)
+                PathLine(path: item.url.path)
             }
             Spacer(minLength: 12)
             SizeLabel(bytes: item.bytes, isComplete: item.measurement.isComplete)
         }
         .padding(.vertical, 5)
         .contentShape(Rectangle())
+        .help(item.explanation)
         .onTapGesture(count: 2) { Workspace.reveal(item.url) }
         .contextMenu { ItemMenu(url: item.url) }
         .accessibilityElement(children: .combine)
@@ -169,16 +164,19 @@ struct SectionTitle: View {
     var body: some View {
         HStack(spacing: 10) {
             if let state, let onSetAll {
-                Toggle(isOn: Binding(get: { state ?? false }, set: { onSetAll($0) })) { EmptyView() }
-                    .toggleStyle(.checkbox)
-                    .labelsHidden()
-                    .modifier(MixedState(isMixed: state == nil))
+                Button {
+                    Feedback.play(state == true ? .off : .on)
+                    onSetAll(state != true)
+                } label: {
+                    TickMark(isOn: state == true, isMixed: state == nil)
+                }
+                .buttonStyle(.plain)
                     .accessibilityLabel("Include everything in \(title)")
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.headline).foregroundStyle(.primary)
                 if let subtitle {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1).help(subtitle)
                 }
             }
             Spacer()
@@ -188,18 +186,5 @@ struct SectionTitle: View {
         }
         .padding(.vertical, 4)
         .textCase(nil)
-    }
-}
-
-/// Shows a checkbox's "mixed" dash when only some items are included.
-private struct MixedState: ViewModifier {
-    let isMixed: Bool
-
-    func body(content: Content) -> some View {
-        content.overlay {
-            if isMixed {
-                RoundedRectangle(cornerRadius: 1).frame(width: 8, height: 2).foregroundStyle(.tint).allowsHitTesting(false)
-            }
-        }
     }
 }

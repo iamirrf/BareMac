@@ -12,7 +12,7 @@ struct BareMacApp: App {
         Window("BareMac", id: "main") {
             RootView()
                 .environment(model)
-                .frame(minWidth: 960, minHeight: 640)
+                .frame(minWidth: 1040, minHeight: 680)
                 .task {
                     await model.start()
                     #if DEBUG
@@ -20,8 +20,8 @@ struct BareMacApp: App {
                     #endif
                 }
         }
-        .defaultSize(width: 1200, height: 780)
-        .windowToolbarStyle(.unified)
+        .defaultSize(width: 1200, height: 760)
+        .windowStyle(.hiddenTitleBar)
         .commands { BareMacCommands(model: model) }
 
         Settings {
@@ -33,8 +33,8 @@ struct BareMacApp: App {
             MenuBarPanel()
                 .environment(model)
         } label: {
-            Image(systemName: "gauge.with.dots.needle.67percent")
-                .accessibilityLabel("BareMac")
+            MenuBarLabel()
+                .environment(model)
         }
         .menuBarExtraStyle(.window)
     }
@@ -77,12 +77,16 @@ struct BareMacCommands: Commands {
         }
 
         CommandMenu("Scan") {
-            Button("Scan Again") { model.scan(model.selection) }
-                .keyboardShortcut("r")
-                .disabled(!model.selection.canScan || model.isScanning(model.selection))
-            Button("Stop Scanning") { model.stop(model.selection) }
-                .keyboardShortcut(".")
-                .disabled(!model.isScanning(model.selection))
+            Button(model.stage == .manager ? "Scan This List Again" : "Scan \(model.place.title)") {
+                if model.stage == .manager { model.scan(model.selection) } else { model.begin(model.place) }
+            }
+            .keyboardShortcut("r")
+            .disabled(model.stage == .scanning || (model.stage == .manager && (!model.selection.canScan || model.isScanning(model.selection))))
+            Button("Stop Scanning") {
+                if model.stage == .scanning { model.stopScan(model.place) } else { model.stop(model.selection) }
+            }
+            .keyboardShortcut(".")
+            .disabled(model.stage != .scanning && !model.isScanning(model.selection))
             Divider()
             Button("Move Selected to Trash…") { model.requestClean(model.selection) }
                 .keyboardShortcut(.delete, modifiers: .command)
@@ -95,6 +99,19 @@ struct BareMacCommands: Commands {
                     .keyboardShortcut(destination.shortcut)
             }
             Divider()
+        }
+
+        CommandMenu("Go") {
+            Button("Back") { model.back() }
+                .keyboardShortcut("[")
+                .disabled(model.stage != .manager)
+            Divider()
+            ForEach(Destination.allCases.filter { $0 != .checkup }) { destination in
+                ForEach(destination.modules) { module in
+                    Button(module.title) { model.review(module) }
+                }
+                if destination != .history { Divider() }
+            }
         }
 
         CommandGroup(replacing: .help) {

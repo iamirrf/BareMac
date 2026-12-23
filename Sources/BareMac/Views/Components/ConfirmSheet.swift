@@ -4,6 +4,7 @@ import SwiftUI
 /// The exact list, freshly measured, shown before anything moves.
 struct ConfirmSheet: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(PathDisplay.key) private var showsPaths = false
 
     var body: some View {
         let clean = model.clean
@@ -11,7 +12,7 @@ struct ConfirmSheet: View {
             switch clean.stage {
             case let .preparing(count):
                 progress(title: "Measuring \(Format.count(count, "item"))…", value: nil,
-                         detail: "BareMac measures everything again right now, so the total you confirm is exact.")
+                         detail: "So the total you confirm is exact.")
             case let .moving(done, total):
                 progress(title: "Moving to the Trash…", value: total > 0 ? Double(done) / Double(total) : nil,
                          detail: "\(done) of \(total)")
@@ -47,7 +48,7 @@ struct ConfirmSheet: View {
     private func confirmation(_ preview: CleanPreview) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(preview.lines.isEmpty ? "Nothing can be moved" : "Move \(Format.bytes(preview.totalBytes)) to the Trash?")
-                .font(.title2.weight(.semibold))
+                .font(.system(size: 26, weight: .light))
             Text(subtitle(preview))
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -58,12 +59,6 @@ struct ConfirmSheet: View {
         .padding(.top, 22)
         .padding(.bottom, 12)
 
-        if !preview.lines.isEmpty {
-            SafetyFacts(rebuildable: preview.lines.allSatisfy { Self.rebuildable.contains($0.entry.category) })
-                .padding(.horizontal, 24)
-                .padding(.bottom, 14)
-        }
-
         List {
             if !preview.lines.isEmpty {
                 Section {
@@ -73,12 +68,7 @@ struct ConfirmSheet: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(line.entry.label).lineLimit(1)
                                     .help(line.entry.label)
-                                Text(Format.path(line.entry.url, home: model.environment.home))
-                                    .font(.caption.monospaced())
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                    .help(line.entry.url.path)
+                                PathLine(path: line.entry.url.path)
                             }
                             Spacer()
                             SizeLabel(bytes: line.measurement.allocatedBytes)
@@ -103,16 +93,21 @@ struct ConfirmSheet: View {
                 }
             }
         }
-        .listStyle(.inset(alternatesRowBackgrounds: true))
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
         .frame(minHeight: 300)
 
-        HStack {
+        HStack(spacing: 12) {
+            Toggle(isOn: $showsPaths) { Text("Show file locations").font(.callout).foregroundStyle(.secondary) }
+                .toggleStyle(.switch)
+                .controlSize(.mini)
             Spacer()
             Button("Cancel") { model.clean.cancel(engine: model.engine) }
+                .clearButton()
                 .keyboardShortcut(.cancelAction)
             if !preview.lines.isEmpty {
                 Button("Move to Trash") { model.clean.confirm(engine: model.engine) }
-                    .prominentButton()
+                    .goldButton()
                     .keyboardShortcut(.defaultAction)
                     .accessibilityLabel("Move \(Format.spokenBytes(preview.totalBytes)) to Trash")
             }
@@ -120,46 +115,10 @@ struct ConfirmSheet: View {
         .padding(18)
     }
 
-    /// Kinds of item that apps recreate on their own when they need them again.
-    static let rebuildable: Set<CleanCategory> = [.userCache, .containerCache, .log, .developerCache]
-
     private func subtitle(_ preview: CleanPreview) -> String {
         if preview.lines.isEmpty {
-            return "BareMac checked every item again and none of them can be moved safely. The reasons are below."
+            return "None of these can be moved safely. The reasons are below."
         }
-        return "\(Format.count(preview.lines.count, "item")) from \(preview.origin), measured again just now."
-    }
-}
-
-/// Why this is safe, in three short facts, right above the list.
-private struct SafetyFacts: View {
-    let rebuildable: Bool
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            fact("trash", "Goes to the Trash", "Not deleted. It stays there until you empty it.")
-            if rebuildable {
-                fact("arrow.triangle.2.circlepath", "Apps rebuild these", "Caches and logs come back on their own when needed.")
-            } else {
-                fact("checklist", "Only what you picked", "Each item was checked against BareMac's safe list.")
-            }
-            fact("arrow.uturn.backward", "Put Back any time", "History returns every item to where it was.")
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green.opacity(0.25)))
-    }
-
-    private func fact(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(.green).frame(width: 18)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.callout.weight(.semibold))
-                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        return "Nothing is deleted. You can put it all back from History."
     }
 }

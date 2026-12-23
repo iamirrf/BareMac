@@ -34,12 +34,11 @@ struct SimilarPhotosView: View {
         ModuleScaffold(
             module: .similarPhotos,
             state: store.task.moduleState { $0.groups.isEmpty },
-            headline: store.result.map { Headline(bytes: $0.reclaimableBytes, caption: "in \(Format.count($0.groups.count, "group")) of look-alike photos, out of \(Format.count($0.imagesCompared, "photo")) compared on your Mac.") },
+            headline: store.result.map { Headline(bytes: $0.reclaimableBytes, caption: "in look-alikes") },
             copy: ModuleCopy(
                 readyTitle: "Find photos that look alike",
                 readyMessage: "BareMac looks at images in Pictures, Desktop, Downloads and Documents with Apple's on-device Vision, comparing photos taken close together. Nothing leaves your Mac, and your Photos library isn't touched.",
-                emptyTitle: "No look-alike photos", emptyMessage: "Every photo BareMac compared looks different enough to keep.",
-                accents: ["photo.on.rectangle", "camera", "sparkles"]
+                emptyTitle: "No look-alike photos", emptyMessage: "Every photo BareMac compared looks different enough to keep."
             ),
             rescanProgress: store.task.isRunning && store.result != nil ? store.task.progress : nil
         ) {
@@ -52,7 +51,7 @@ struct SimilarPhotosView: View {
                                     Text("\(group.others.count + 1) similar photos").font(.headline)
                                     Spacer()
                                     Button("Select All but the Best") { store.set(group.others, to: true) }
-                                        .buttonStyle(.link)
+                                        .clearButton()
                                 }
                                 ScrollView(.horizontal, showsIndicators: false) {
                                     HStack(spacing: 12) {
@@ -64,7 +63,7 @@ struct SimilarPhotosView: View {
                                 }
                             }
                             .padding(18)
-                            .card(20)
+                            .card(18)
                         }
                     }
                     .padding(28)
@@ -91,18 +90,15 @@ private struct PhotoTile: View {
                     .frame(width: 150, height: 112)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     if isBest {
-                        Tag(text: "Keep", symbol: "star.fill", tint: .yellow).padding(6)
+                        Text("Keep").font(.caption2.weight(.semibold)).foregroundStyle(Neutral.ink).padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Neutral.ivory)).padding(6)
                     } else {
-                        Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
-                            .font(.title3).foregroundStyle(isChecked ? Color.accentColor : .white)
-                            .shadow(radius: 2).padding(6)
+                        TickMark(isOn: isChecked).shadow(radius: 2).padding(5)
                     }
                 }
-                Text(item.name).font(.caption).lineLimit(1).frame(width: 150, alignment: .leading)
                 Text(Format.bytes(item.bytes)).font(.caption2).foregroundStyle(.secondary)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(QuietStyle())
         .disabled(isBest || !item.isCleanable)
         .contextMenu {
             Button("Show in Finder") { Workspace.reveal(item.url) }
@@ -157,14 +153,13 @@ struct CloudView: View {
             state: store.task.moduleState { $0.files.isEmpty },
             headline: store.result.map { result in
                 result.isAvailable
-                    ? Headline(bytes: result.totalBytes, caption: "of iCloud Drive files are downloaded to this Mac. Removing a download keeps the file in iCloud.")
-                    : Headline(text: "iCloud Drive is off", caption: "Turn on iCloud Drive in System Settings to use this.")
+                    ? Headline(bytes: result.totalBytes, caption: "also kept on this Mac")
+                    : Headline(text: "iCloud Drive is off", caption: "")
             },
             copy: ModuleCopy(
-                readyTitle: "Free space without deleting anything",
+                readyTitle: "Find iCloud downloads",
                 readyMessage: "BareMac lists iCloud Drive files that are downloaded to this Mac. Remove the download and the file stays in iCloud and on your other devices; it downloads again when you open it.",
-                emptyTitle: "Nothing big is downloaded", emptyMessage: "Your iCloud Drive files over 1 MB are already stored only in iCloud.",
-                accents: ["icloud", "icloud.and.arrow.down", "externaldrive"]
+                emptyTitle: "Nothing big is downloaded", emptyMessage: "Your iCloud Drive files over 1 MB are already stored only in iCloud."
             ),
             rescanProgress: store.task.isRunning && store.result != nil ? store.task.progress : nil
         ) {
@@ -179,12 +174,12 @@ struct CloudView: View {
                                 get: { store.selected.contains(file.id) },
                                 set: { if $0 { store.selected.insert(file.id) } else { store.selected.remove(file.id) } }
                             ))
+                            .toggleStyle(NeutralCheck())
                             .labelsHidden()
                             Image(nsImage: NSWorkspace.shared.icon(forFile: file.url.path)).resizable().frame(width: 24, height: 24)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(file.url.lastPathComponent).lineLimit(1)
-                                Text(file.lastOpened.map { "Opened \(Format.relative($0))" } ?? "Not opened recently")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(file.url.lastPathComponent).lineLimit(1).help(file.lastOpened.map { "Opened \(Format.relative($0))" } ?? "Not opened recently")
+                                PathLine(path: file.url.path)
                             }
                             Spacer()
                             Text(Format.bytes(file.allocatedBytes)).monospacedDigit().foregroundStyle(.secondary)
@@ -199,11 +194,9 @@ struct CloudView: View {
                     Button {
                         confirmRemove = true
                     } label: {
-                        Label(store.selected.isEmpty ? "Select files to remove their downloads" : "Remove \(Format.bytes(bytes)) of Downloads", systemImage: "icloud.and.arrow.up")
-                            .padding(.horizontal, 10)
+                        Text(store.selected.isEmpty ? "Keep Only in iCloud" : "Keep \(Format.bytes(bytes)) Only in iCloud")
                     }
-                    .prominentButton()
-                    .controlSize(.large)
+                    .goldButton()
                     .disabled(store.selected.isEmpty)
                     .padding(.bottom, 18)
                     .confirmationDialog("Remove the downloads of \(Format.count(store.selectedFiles.count, "file"))?", isPresented: $confirmRemove) {

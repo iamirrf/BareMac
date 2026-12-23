@@ -9,17 +9,13 @@ struct UninstallerView: View {
         let apps = store.apps(model.context)
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                TextField("Search apps", text: $store.search)
-                    .textFieldStyle(.roundedBorder)
-                    .padding([.horizontal, .top], 12)
+                SearchField(prompt: "Search apps", text: $store.search)
+                    .padding([.horizontal, .top], 14)
                     .accessibilityLabel("Search installed apps")
-                Picker("Show", selection: $store.filter) {
-                    ForEach(UninstallerStore.Filter.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .padding(12)
-                .help("Unused: not opened in six months. Intel: needs Rosetta on Apple silicon.")
+                Segments(options: UninstallerStore.Filter.allCases.map { ($0, $0.rawValue) }, selection: $store.filter)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .help("Unused: no sign of use in six months. Intel: needs Rosetta on Apple silicon.")
                 if model.inventory.value == nil {
                     VStack(spacing: 10) {
                         ProgressView()
@@ -28,20 +24,10 @@ struct UninstallerView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List(apps, selection: appSelection(apps)) { app in
-                        HStack(spacing: 10) {
-                            ItemIcon(url: app.url, size: 28)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(app.name).lineLimit(1)
-                                    .help(app.name)
-                                Text(caption(app, facts: store.facts[app.id]))
-                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                    .help(app.bundleIdentifier)
-                            }
-                        }
-                        .tag(app.id)
-                        .accessibilityElement(children: .combine)
+                        row(app, isSelected: store.selectedAppID == app.id)
                     }
                     .listStyle(.inset)
+                    .scrollContentBackground(.hidden)
                     .overlay {
                         if apps.isEmpty {
                             Text(store.search.isEmpty ? "No apps you can remove were found." : "No apps match “\(store.search)”.")
@@ -51,22 +37,45 @@ struct UninstallerView: View {
                 }
             }
             .frame(width: 290)
-            .background(.background.opacity(0.4))
-
-            Divider()
+            
+            Rectangle().fill(Neutral.ivory.opacity(0.08)).frame(width: 1)
 
             detail
         }
-        .navigationTitle(Module.uninstaller.title)
-        .onAppear { if let inventory = model.inventory.value { store.loadFacts(inventory.apps) } }
-        .onChange(of: model.inventory.value?.apps.count) { if let inventory = model.inventory.value { store.loadFacts(inventory.apps) } }
+        .onAppear { store.loadFacts(model.context) }
+        .onChange(of: model.inventory.value?.apps.count) { store.loadFacts(model.context) }
+    }
+
+    private func row(_ app: InstalledApp, isSelected: Bool) -> some View {
+        let facts = model.uninstaller.facts[app.id]
+        return HStack(spacing: 10) {
+            ItemIcon(url: app.url, size: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(app.name).lineLimit(1)
+                Text(facts.map(use) ?? " ").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+        .tag(app.id)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear.rowHighlight(isSelected).padding(.horizontal, 10))
+        .help(caption(app, facts: facts))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Only what there's evidence for: a missing record isn't "never opened".
+    private func use(_ facts: AppFacts) -> String {
+        switch facts.background {
+        case .safariExtension: "Safari extension"
+        case .other: "Works in the background"
+        case nil: facts.lastUsed.map { "Used \(Format.relative($0))" } ?? "No record of use"
+        }
     }
 
     private func caption(_ app: InstalledApp, facts: AppFacts?) -> String {
         var parts: [String] = []
         if let version = app.version { parts.append("Version \(version)") }
         if let facts {
-            parts.append(facts.lastUsed.map { "opened \(Format.relative($0))" } ?? "never opened")
+            if let added = facts.added { parts.append("added \(Format.day(added))") }
             if facts.isIntelOnly { parts.append("Intel") }
         }
         return parts.isEmpty ? app.bundleIdentifier : parts.joined(separator: " · ")
@@ -90,13 +99,12 @@ struct UninstallerView: View {
         ModuleScaffold(
             module: .uninstaller,
             state: state,
-            headline: store.result.map { Headline(bytes: $0.bytes, caption: "used by \($0.app.name) and its files. \(Format.count($0.allItems.count, "item")) found.") },
+            headline: store.result.map { Headline(bytes: $0.bytes, caption: $0.app.name) },
             copy: ModuleCopy(
-                readyTitle: "Pick an app to see everything it installed",
+                readyTitle: "Pick an app",
                 readyMessage: "BareMac lists the app and every file it made, matched by its app ID. You see each one before anything moves.",
                 emptyTitle: "Nothing found",
-                emptyMessage: "BareMac couldn't find this app's files.",
-                accents: ["app", "folder", "gearshape"]
+                emptyMessage: "BareMac couldn't find this app's files."
             )
         ) {
             if let footprint = store.result {
@@ -118,7 +126,7 @@ struct UninstallerView: View {
                                             model.uninstaller.rescan(model.context)
                                         }
                                     }
-                                    .secondaryButton()
+                                    .clearButton()
                                 }
                             }
                         }
@@ -135,14 +143,14 @@ struct UninstallerView: View {
                     if !footprint.relatedItems.isEmpty {
                         Section {
                             ForEach(footprint.relatedItems) { item in
-                                ItemRow(item: item, isChecked: store.isChecked(item), badges: item.isSuggested ? [] : [Tag(text: "Check", symbol: "questionmark", tint: .orange)], showOwnerIcon: false) {
+                                ItemRow(item: item, isChecked: store.isChecked(item), badges: item.isSuggested ? [] : [Tag(text: "Check", tint: Neutral.ochre)], showOwnerIcon: false) {
                                     store.toggle(item)
                                 }
                             }
                         } header: {
                             SectionTitle(
                                 title: "Files it made",
-                                subtitle: "Matched by app ID are checked. Items matched only by name start unchecked.",
+                                subtitle: nil,
                                 bytes: footprint.relatedItems.totalBytes,
                                 state: .some(store.state(of: footprint.relatedItems)),
                                 onSetAll: { store.set(footprint.relatedItems, to: $0) }

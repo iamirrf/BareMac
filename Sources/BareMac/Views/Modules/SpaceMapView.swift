@@ -12,30 +12,28 @@ struct SpaceMapView: View {
         ModuleScaffold(
             module: .spaceMap,
             state: state,
-            headline: store.current.map { Headline(bytes: $0.bytes, caption: "in \(Format.path($0.url, home: model.environment.home)) · \(Format.count($0.fileCount, "file"))") },
+            headline: store.current.map { Headline(bytes: $0.bytes, caption: "in \($0.name)") },
             copy: ModuleCopy(
                 readyTitle: "See where your space goes",
-                readyMessage: "BareMac measures every file in \(Format.path(root, home: model.environment.home)) and draws the biggest folders as tiles. Nothing is moved from here.",
+                readyMessage: "BareMac measures every file in \(root.lastPathComponent) and draws the biggest folders as tiles. Nothing is moved from here.",
                 emptyTitle: "This folder is empty",
-                emptyMessage: "There's nothing to map in \(Format.path(root, home: model.environment.home)).",
-                emptySymbol: "rectangle.split.3x3",
-                accents: ["folder", "film", "photo"]
+                emptyMessage: "There's nothing to map in \(root.lastPathComponent).",
+                emptySymbol: "rectangle.split.3x3"
             ),
             rescanProgress: store.task.isRunning && store.task.value != nil ? store.task.progress : nil
         ) {
             Button("Choose Folder…") { chooseFolder() }
-                .secondaryButton()
+                .clearButton()
         } content: {
             if let current = store.current {
                 VStack(spacing: 12) {
                     Breadcrumbs()
                     HStack(spacing: 14) {
                         TreemapView(node: current)
-                        TopItemsList(node: current)
-                            .frame(width: 290)
                     }
                     if current.unreadableCount > 0 {
-                        Label("\(Format.count(current.unreadableCount, "item")) couldn't be read, so the real total may be higher. Full Disk Access lets BareMac see more.", systemImage: "info.circle")
+                        Label("\(Format.count(current.unreadableCount, "item")) couldn't be read.", systemImage: "info.circle")
+                            .help("The real total may be higher. Full Disk Access lets BareMac see more.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,7 +80,7 @@ private struct Breadcrumbs: View {
                 if index > 0 {
                     Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
                 }
-                Button(index == 0 ? Format.path(node.url, home: model.environment.home) : node.name) {
+                Button(node.name) {
                     model.spaceMap.go(to: index)
                 }
                 .buttonStyle(.borderless)
@@ -103,7 +101,8 @@ struct TreemapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let node: SpaceNode
 
-    private static let palette: [Color] = [.blue, .teal, .green, .orange, .pink, .purple, .indigo, .mint, .cyan, .yellow]
+    /// From stone to umber: bigger folders come first and sit lighter.
+    private static let palette: [Color] = [Neutral.stone, Color(red: 0.545, green: 0.478, blue: 0.408), Color(red: 0.490, green: 0.439, blue: 0.392), Neutral.taupe, Color(red: 0.396, green: 0.345, blue: 0.298), Color(red: 0.345, green: 0.306, blue: 0.271)]
 
     struct Tile: Identifiable {
         let id: String
@@ -149,7 +148,7 @@ struct TreemapView: View {
         let rects = Treemap.squarify(entries.map { Double($0.bytes) }, in: TreemapRect(x: 0, y: 0, width: size.width, height: size.height))
         return zip(entries, rects).enumerated().map { index, pair in
             let (entry, rect) = pair
-            let color = entry.node == nil ? Color.gray : Self.palette[index % Self.palette.count]
+            let color = entry.node == nil ? Neutral.umber : Self.palette[min(index, Self.palette.count - 1)]
             return Tile(id: entry.id, node: entry.node, title: entry.title, bytes: entry.bytes, rect: CGRect(x: rect.x, y: rect.y, width: rect.width, height: rect.height), color: color)
         }
     }
@@ -159,14 +158,12 @@ private struct TileView: View {
     let tile: TreemapView.Tile
     let isHovered: Bool
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(tile.color.opacity(isHovered ? 0.95 : (colorScheme == .dark ? 0.7 : 0.82)).gradient)
+                .fill(tile.color.opacity(isHovered ? 1 : 0.86).gradient)
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(.white.opacity(colorScheme == .dark ? 0.18 : 0.45), lineWidth: 1)
+                .stroke(Neutral.ivory.opacity(isHovered ? 0.5 : 0.14), lineWidth: 1)
             if let node = tile.node, node.isDirectory, !node.children.isEmpty, tile.rect.width > 140, tile.rect.height > 100 {
                 MiniMap(node: node)
                     .padding(.top, 38)
@@ -179,8 +176,7 @@ private struct TileView: View {
                     Text(tile.title).font(.callout.weight(.semibold)).lineLimit(1)
                     Text(Format.bytes(tile.bytes)).font(.caption).monospacedDigit()
                 }
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                .foregroundStyle(Neutral.ivory)
                 .padding(8)
             }
         }
@@ -199,54 +195,9 @@ private struct MiniMap: View {
             let rects = Treemap.squarify(values, in: TreemapRect(x: 0, y: 0, width: size.width, height: size.height))
             for rect in rects where rect.width > 2 && rect.height > 2 {
                 let path = Path(roundedRect: CGRect(x: rect.x + 1, y: rect.y + 1, width: rect.width - 2, height: rect.height - 2), cornerRadius: 4)
-                context.fill(path, with: .color(.white.opacity(0.18)))
-                context.stroke(path, with: .color(.white.opacity(0.35)), lineWidth: 0.5)
+                context.fill(path, with: .color(Neutral.ivory.opacity(0.10)))
+                context.stroke(path, with: .color(Neutral.ivory.opacity(0.22)), lineWidth: 0.5)
             }
         }
-    }
-}
-
-/// The same data as a list, for precision and VoiceOver.
-private struct TopItemsList: View {
-    @Environment(AppModel.self) private var model
-    let node: SpaceNode
-
-    var body: some View {
-        List {
-            ForEach(node.children) { child in
-                HStack(spacing: 8) {
-                    ItemIcon(url: child.url, size: 20)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(child.name).lineLimit(1).truncationMode(.middle)
-                        .help(child.url.path)
-                        GeometryReader { geometry in
-                            Capsule().fill(Color.accentColor.opacity(0.7))
-                                .frame(width: max(2, geometry.size.width * share(child)))
-                        }
-                        .frame(height: 4)
-                    }
-                    SizeLabel(bytes: child.bytes)
-                        .font(.callout)
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { model.spaceMap.open(child) }
-                .contextMenu { ItemMenu(url: child.url) }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(child.children.isEmpty ? [] : .isButton)
-            }
-            if node.otherBytes > 0 {
-                HStack {
-                    Text(Format.count(node.otherCount, "smaller item")).foregroundStyle(.secondary)
-                    Spacer()
-                    SizeLabel(bytes: node.otherBytes)
-                }
-            }
-        }
-        .listStyle(.inset)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private func share(_ child: SpaceNode) -> Double {
-        node.bytes > 0 ? Double(child.bytes) / Double(node.bytes) : 0
     }
 }

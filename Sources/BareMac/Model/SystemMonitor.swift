@@ -50,13 +50,27 @@ final class SystemMonitor {
     @ObservationIgnored private var previousAppSample: Date?
     @ObservationIgnored private var tick = 0
 
+    /// On while numbers are shown in the menu bar. Those samples skip the app list and
+    /// Wi-Fi, the two slow readings, so leaving them on all day stays cheap.
+    @ObservationIgnored var showsNumbers = false {
+        didSet {
+            guard showsNumbers != oldValue else { return }
+            if showsNumbers { startLoop() } else { stopLoopIfUnused() }
+        }
+    }
+
     /// A screen that shows live numbers calls this when it appears…
     func attach() {
         viewers += 1
+        if viewers == 1, loop != nil { Task { await sample() } }
+        startLoop()
+    }
+
+    private func startLoop() {
         guard loop == nil else { return }
         loop = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.sample()
+                await self?.beat()
                 try? await Task.sleep(for: Self.interval)
             }
         }
@@ -65,10 +79,13 @@ final class SystemMonitor {
     /// …and this when it disappears. The last one to leave stops the sampling.
     func detach() {
         viewers = max(0, viewers - 1)
-        if viewers == 0 {
-            loop?.cancel()
-            loop = nil
-        }
+        stopLoopIfUnused()
+    }
+
+    private func stopLoopIfUnused() {
+        guard viewers == 0, !showsNumbers else { return }
+        loop?.cancel()
+        loop = nil
     }
 
     private struct Reading: Sendable {
@@ -79,10 +96,15 @@ final class SystemMonitor {
         let uptime: TimeInterval?
         let apps: [AppUsage]?
         let wifi: WiFiStatus?
+        let isWatched: Bool
     }
 
-    func sample() async {
-        let includeApps = tick % 2 == 0
+    /// With no screen open, only the menu bar numbers need feeding.
+    private func beat() async { await sample(isWatched: viewers > 0) }
+
+    /// A full reading, unless only the menu bar is asking.
+    func sample(isWatched: Bool = true) async {
+        let includeApps = isWatched && tick % 2 == 0
         tick += 1
         let reading = await Task.detached(priority: .utility) {
             Reading(
@@ -92,7 +114,8 @@ final class SystemMonitor {
                 battery: BatteryStats.current(),
                 uptime: MachineInfo.uptime(),
                 apps: includeApps ? ProcessUsage.byApp() : nil,
-                wifi: WiFiStatus.current()
+                wifi: isWatched ? WiFiStatus.current() : nil,
+                isWatched: isWatched
             )
         }.value
         apply(reading, at: Date())
@@ -103,7 +126,7 @@ final class SystemMonitor {
         battery = reading.battery
         uptime = reading.uptime
         thermalState = MachineInfo.thermalState
-        wifi = reading.wifi
+        if reading.isWatched { wifi = reading.wifi }
         lowPowerMode = PowerState.isLowPowerModeOn
 
         if let ticks = reading.ticks {

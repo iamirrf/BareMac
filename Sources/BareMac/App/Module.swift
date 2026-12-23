@@ -7,6 +7,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     case systemJunk
     case developer
     case leftovers
+    case installers
     case trash
     case uninstaller
     case protection
@@ -43,7 +44,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     var section: Section {
         switch self {
         case .checkup, .overview: .main
-        case .systemJunk, .developer, .leftovers, .trash: .clean
+        case .systemJunk, .developer, .leftovers, .installers, .trash: .clean
         case .protection: .protect
         case .memory, .network, .battery, .maintenance, .startupItems: .speed
         case .uninstaller: .apps
@@ -54,11 +55,12 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .checkup: "Check-up"
-        case .overview: "Overview"
+        case .checkup: "Smart Scan"
+        case .overview: "Storage"
         case .systemJunk: "System Junk"
         case .developer: "Developer & AI"
         case .leftovers: "App Leftovers"
+        case .installers: "Installers"
         case .trash: "Trash"
         case .uninstaller: "Uninstaller"
         case .protection: "Protection"
@@ -78,11 +80,12 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
     var symbol: String {
         switch self {
-        case .checkup: "heart.text.square"
+        case .checkup: "lifepreserver"
         case .overview: "internaldrive"
         case .systemJunk: "tray.full"
         case .developer: "hammer"
         case .leftovers: "app.dashed"
+        case .installers: "shippingbox"
         case .trash: "trash"
         case .uninstaller: "shippingbox.and.arrow.backward"
         case .protection: "checkmark.shield"
@@ -100,31 +103,6 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// A tint used only for illustrations, never for controls (controls follow the system accent).
-    var tint: Color {
-        switch self {
-        case .checkup: .pink
-        case .overview: .blue
-        case .systemJunk: .teal
-        case .developer: .mint
-        case .leftovers: .indigo
-        case .trash: .gray
-        case .uninstaller: .orange
-        case .protection: .red
-        case .memory: .blue
-        case .network: .cyan
-        case .battery: .green
-        case .maintenance: .orange
-        case .startupItems: .green
-        case .largeFiles: .purple
-        case .duplicates: .pink
-        case .similarPhotos: .yellow
-        case .cloud: .cyan
-        case .spaceMap: .cyan
-        case .history: .brown
-        }
-    }
-
     /// One plain sentence that says what the screen is for.
     var tagline: String {
         switch self {
@@ -133,6 +111,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .systemJunk: "Caches, logs and damaged settings that apps rebuild on their own."
         case .developer: "Build data, package caches, app web caches and local AI models."
         case .leftovers: "Files left behind by apps you already removed."
+        case .installers: "Disk images and packages in Downloads, Desktop and Documents."
         case .trash: "What's in your Trash, and how much space it holds."
         case .uninstaller: "Remove an app together with every file it made."
         case .protection: "Background items checked for the signs malware leaves, and app permissions."
@@ -158,6 +137,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .systemJunk: "2"
         case .developer: nil
         case .leftovers: "3"
+        case .installers: nil
         case .trash: "4"
         case .uninstaller: "5"
         case .protection: nil
@@ -178,7 +158,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     /// Modules with a "Move to Trash" button.
     var canClean: Bool {
         switch self {
-        case .checkup, .systemJunk, .developer, .leftovers, .uninstaller, .largeFiles, .duplicates, .similarPhotos: true
+        case .checkup, .systemJunk, .developer, .leftovers, .installers, .uninstaller, .largeFiles, .duplicates, .similarPhotos: true
         default: false
         }
     }

@@ -11,18 +11,16 @@ struct HistoryView: View {
         ModuleScaffold(
             module: .history,
             state: batches.isEmpty ? .empty : .content,
-            headline: Headline(bytes: nil, text: Format.count(batches.count, "clean"), caption: "Each one is written to a plain-text log you can read. Put anything back with one click."),
+            headline: Headline(bytes: nil, text: Format.count(batches.count, "clean"), caption: ""),
             copy: ModuleCopy(
                 readyTitle: "",
                 readyMessage: "",
                 emptyTitle: "Nothing moved yet",
-                emptyMessage: "When BareMac moves something to the Trash or turns a background item off, it shows up here with a way to undo it.",
-                emptySymbol: "clock.arrow.circlepath",
-                accents: ["arrow.uturn.backward", "doc.text"]
+                emptyMessage: "When BareMac moves something to the Trash or turns a background item off, it shows up here with a way to undo it.", emptySymbol: "hourglass"
             )
         ) {
-            Button("Show Log in Finder") { Workspace.reveal(model.log.fileURL) }
-                .secondaryButton()
+            Button("Show Log") { Workspace.reveal(model.log.fileURL) }
+                .clearButton()
                 .disabled(!FileManager.default.fileExists(atPath: model.log.fileURL.path))
         } content: {
             List {
@@ -35,13 +33,13 @@ struct HistoryView: View {
                         HStack {
                             SectionTitle(
                                 title: title(batch),
-                                subtitle: "\(Format.dateTime(batch.date)) · \(Format.count(batch.records.count, "item"))",
+                                subtitle: Format.dateTime(batch.date),
                                 bytes: batch.kind == .trashed ? batch.bytes : nil
                             )
                             let restorable = store.restorable(in: batch)
                             if batch.kind == .trashed, restorable.count > 1 {
                                 Button("Put All Back") { model.restore(restorable) }
-                                    .secondaryButton()
+                                    .clearButton()
                             }
                         }
                     }
@@ -55,7 +53,7 @@ struct HistoryView: View {
 
     private func title(_ batch: HistoryStore.Batch) -> String {
         switch batch.kind {
-        case .trashed: "\(batch.origin): moved \(Format.bytes(batch.bytes)) to the Trash"
+        case .trashed: batch.origin
         case .startupItemTurnedOff: "Turned off a background item"
         case .startupItemTurnedOn: "Turned on a background item"
         case .restored: "Put back"
@@ -73,24 +71,19 @@ private struct HistoryRow: View {
             ItemIcon(url: URL(filePath: status == .inTrash ? (record.trashedPath ?? record.originalPath) : record.originalPath), size: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(record.label).lineLimit(1).help(record.label)
-                Text(Format.path(record.originalPath, home: model.environment.home))
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(record.originalPath)
+                PathLine(path: record.originalPath)
             }
             Spacer()
             if record.kind == .trashed { SizeLabel(bytes: record.bytes) }
             switch status {
             case .inTrash:
                 Button("Put Back") { model.restore([record]) }
-                    .secondaryButton()
+                    .clearButton()
                     .accessibilityLabel("Put back \(record.label)")
             case .restored:
-                Tag(text: "Put back", symbol: "checkmark", tint: .green)
+                Tag(text: "Put back")
             case .gone:
-                Tag(text: "No longer in the Trash", tint: .secondary)
+                Tag(text: "Gone")
                     .help("The Trash was emptied, so this can't come back.")
             case .startupChange:
                 EmptyView()
@@ -104,94 +97,144 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(AppDelegate.menuBarKey) private var showsMenuBar = true
     @AppStorage(AdvancedMode.key) private var advancedMode = false
+    @AppStorage(MenuBarNumber.key) private var numbers = ""
+    @AppStorage(PathDisplay.key) private var showsPaths = false
+    @AppStorage(Feedback.soundKey) private var playsSounds = true
+    @AppStorage(Feedback.hapticKey) private var usesHaptics = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @AppStorage(AutoScan.key) private var autoScan = AutoScan.weekly.rawValue
 
+    private enum Tab: String, CaseIterable {
+        case general = "General", menuBar = "Menu Bar", privacy = "Privacy", leaveOut = "Leave Out", advanced = "Advanced"
+    }
+    @State private var tab = Tab.general
+
     var body: some View {
-        TabView {
-            Form {
-                Section("Menu bar") {
-                    Toggle("Show BareMac in the menu bar", isOn: $showsMenuBar)
-                    Text("A small panel with live storage, memory, processor, battery and network numbers. It reads them only while it's open.")
-                        .font(.callout).foregroundStyle(.secondary)
-                    Toggle("Open BareMac when you log in", isOn: Binding(get: { opensAtLogin }, set: { setOpensAtLogin($0) }))
-                    if let loginError {
-                        Text(loginError).font(.callout).foregroundStyle(.red)
-                    }
-                }
-                Section("Smart Scan") {
-                    Picker("Scan automatically", selection: $autoScan) {
-                        ForEach(AutoScan.allCases) { Text($0.title).tag($0.rawValue) }
-                    }
-                    Text("BareMac measures on its own while it's open or in the menu bar, and sends one notification when something is worth a look. It never moves anything until you review.")
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-                Section("Large & Old Files") {
-                    Picker("Show files bigger than", selection: Binding(get: { model.largeFiles.minimumMB }, set: { model.largeFiles.minimumMB = $0 })) {
-                        ForEach(LargeFilesStore.thresholds, id: \.self) { Text(Format.bytes(Int64($0) * 1_000_000)).tag($0) }
-                    }
-                }
-                Section("Duplicates") {
-                    Picker("Compare files bigger than", selection: Binding(get: { model.duplicates.minimumKB }, set: { model.duplicates.minimumKB = $0 })) {
-                        ForEach(DuplicatesStore.thresholds, id: \.self) { Text(Format.bytes(Int64($0) * 1_000)).tag($0) }
-                    }
-                }
+        VStack(spacing: 0) {
+            Segments(options: Tab.allCases.map { ($0, $0.rawValue) }, selection: $tab)
+                .padding(EdgeInsets(top: 6, leading: 20, bottom: 4, trailing: 20))
+            switch tab {
+            case .general: general
+            case .menuBar: menuBar
+            case .privacy: privacy
+            case .leaveOut: leaveOut
+            case .advanced: advanced
             }
-            .formStyle(.grouped)
-            .tabItem { Label("General", systemImage: "gearshape") }
-
-            Form {
-                Section("Full Disk Access") {
-                    LabeledContent("Status", value: model.hasFullDiskAccess ? "Allowed" : "Not allowed")
-                    Text("With Full Disk Access, BareMac can measure your Trash, device backups and App Store app caches. It only reads names and sizes.")
-                        .font(.callout).foregroundStyle(.secondary)
-                    Button("Open Privacy & Security Settings") { Workspace.openFullDiskAccessSettings() }
-                }
-                Section("Network") {
-                    Label("BareMac never connects to the internet. No analytics, no update checks, no license checks.", systemImage: "wifi.slash")
-                }
-                Section("Action log") {
-                    LabeledContent("Location", value: Format.path(model.log.fileURL, home: model.environment.home))
-                    Button("Show in Finder") { Workspace.reveal(model.log.fileURL) }
-                        .disabled(!FileManager.default.fileExists(atPath: model.log.fileURL.path))
-                }
-            }
-            .formStyle(.grouped)
-            .tabItem { Label("Privacy", systemImage: "hand.raised") }
-
-            Form {
-                Section("Always leave out") {
-                    if model.ignoreList.paths.isEmpty {
-                        Text("Nothing yet. Right-click an item and choose Always Leave Out.")
-                            .font(.callout).foregroundStyle(.secondary)
-                    }
-                    ForEach(model.ignoreList.paths, id: \.self) { path in
-                        HStack {
-                            Text(Format.path(path, home: model.environment.home)).lineLimit(1).truncationMode(.middle)
-                            Spacer()
-                            Button("Remove") { model.unignore(path) }.buttonStyle(.link)
-                        }
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            .tabItem { Label("Leave Out", systemImage: "eye.slash") }
-
-            Form {
-                Section {
-                    Toggle("Advanced mode", isOn: $advancedMode)
-                    Text(AdvancedMode.explanation)
-                        .font(.callout).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } footer: {
-                    Text("Off by default. Each Advanced task shows its exact command first, and macOS asks for your password for that one task. No helper tool stays installed.")
-                }
-            }
-            .formStyle(.grouped)
-            .tabItem { Label("Advanced", systemImage: "wrench.and.screwdriver") }
         }
-        .frame(width: 560, height: 460)
+        .scrollContentBackground(.hidden)
+        .frame(width: 560, height: 540)
+        .foregroundStyle(Neutral.ivory)
+        .tint(Neutral.gold)
+        .background { SmallBackdrop() }
+        .preferredColorScheme(.dark)
+    }
+
+    private var general: some View {
+        Form {
+            Section {
+                Toggle("Open BareMac when you log in", isOn: Binding(get: { opensAtLogin }, set: { setOpensAtLogin($0) }))
+                if let loginError {
+                    Text(loginError).font(.callout).foregroundStyle(Neutral.alert)
+                }
+            }
+            Section("Feel") {
+                Toggle("Sounds", isOn: $playsSounds).onChange(of: playsSounds) { if playsSounds { Feedback.play(.ready) } }
+                Toggle("Trackpad taps", isOn: $usesHaptics).onChange(of: usesHaptics) { if usesHaptics { Feedback.play(.tap) } }
+            }
+            Section("Smart Scan") {
+                Picker("Scan automatically", selection: $autoScan) {
+                    ForEach(AutoScan.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Text("It only measures. Nothing moves until you review it.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Section("Lists") {
+                Toggle("Show file locations", isOn: $showsPaths)
+                Picker("Large files are bigger than", selection: Binding(get: { model.largeFiles.minimumMB }, set: { model.largeFiles.minimumMB = $0 })) {
+                    ForEach(LargeFilesStore.thresholds, id: \.self) { Text(Format.bytes(Int64($0) * 1_000_000)).tag($0) }
+                }
+                Picker("Compare duplicates bigger than", selection: Binding(get: { model.duplicates.minimumKB }, set: { model.duplicates.minimumKB = $0 })) {
+                    ForEach(DuplicatesStore.thresholds, id: \.self) { Text(Format.bytes(Int64($0) * 1_000)).tag($0) }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var menuBar: some View {
+        Form {
+            Section {
+                Toggle("Show BareMac in the menu bar", isOn: $showsMenuBar)
+                    .onChange(of: showsMenuBar) { model.monitor.showsNumbers = MenuBarNumber.isSampling }
+            }
+            Section("Numbers in the menu bar") {
+                ForEach(MenuBarNumber.allCases) { number in
+                    Toggle(number.title, isOn: Binding(
+                        get: { MenuBarNumber.chosen(numbers).contains(number) },
+                        set: { isOn in
+                            numbers = MenuBarNumber.raw(MenuBarNumber.allCases.filter { $0 == number ? isOn : MenuBarNumber.chosen(numbers).contains($0) })
+                            model.monitor.showsNumbers = MenuBarNumber.isSampling
+                        }
+                    ))
+                }
+                .disabled(!showsMenuBar)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var privacy: some View {
+        Form {
+            Section("Full Disk Access") {
+                LabeledContent("Status", value: model.hasFullDiskAccess ? "Allowed" : "Not allowed")
+                Text("With Full Disk Access, BareMac can measure your Trash, device backups and App Store app caches. It only reads names and sizes.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Button("Open Privacy & Security Settings") { Workspace.openFullDiskAccessSettings() }
+            }
+            Section("Network") {
+                Label("No account, analytics or update checks. Only Check Connection uses the network, when you press it: it looks up one address and pings your router and 1.1.1.1.", systemImage: "hand.raised")
+            }
+            Section("Action log") {
+                LabeledContent("Location", value: Format.path(model.log.fileURL, home: model.environment.home))
+                Button("Show in Finder") { Workspace.reveal(model.log.fileURL) }
+                    .disabled(!FileManager.default.fileExists(atPath: model.log.fileURL.path))
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var leaveOut: some View {
+        Form {
+            Section("Always leave out") {
+                if model.ignoreList.paths.isEmpty {
+                    Text("Nothing yet. Right-click an item and choose Always Leave Out.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                ForEach(model.ignoreList.paths, id: \.self) { path in
+                    HStack {
+                        Text(Format.path(path, home: model.environment.home)).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button("Remove") { model.unignore(path) }.buttonStyle(.link)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var advanced: some View {
+        Form {
+            Section {
+                Toggle("Advanced mode", isOn: $advancedMode)
+                Text(AdvancedMode.explanation)
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } footer: {
+                Text("Off by default. Each Advanced task shows its exact command first, and macOS asks for your password for that one task. No helper tool stays installed.")
+            }
+        }
+        .formStyle(.grouped)
     }
 
     private func setOpensAtLogin(_ isOn: Bool) {

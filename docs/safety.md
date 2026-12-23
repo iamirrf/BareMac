@@ -74,8 +74,8 @@ action log. Anything outside your home folder and the Applications folders is re
 
 - **Full Disk Access** (optional). Lets BareMac *see* your Trash, device backups and App
   Store app caches. Without it, BareMac simply says what it can't see.
-- **Desktop, Documents and Downloads** (macOS asks the first time Large & Old Files or
-  Duplicates looks there). BareMac reads names, sizes and dates; Duplicates also reads
+- **Desktop, Documents and Downloads** (macOS asks the first time Installers, Large & Old
+  Files or Duplicates looks there). BareMac reads names, sizes and dates; Duplicates also reads
   contents to compare them. Nothing leaves your Mac.
 - **App Management** (only when uninstalling). macOS asks before one app may move another.
 

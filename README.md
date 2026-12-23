@@ -49,22 +49,23 @@ The details live in [How BareMac stays safe](docs/safety.md).
 
 | Module | What you get |
 |--------|--------------|
-| **Check-up** | A health score out of 100 with a published formula, every reason it lost points, and everything worth doing in one Move to Trash. |
-| **Overview** | Total, used, free and purgeable space, plus what BareMac suggests moving, all measured live. |
+| **Smart Scan** | One look at the whole Mac: cleanup, protection, speed, apps and free space. Tick what you want, then Run. It always shows you the list before anything moves. |
+| **Storage** | Total, used, free and purgeable space, measured live. |
 | **System Junk** | Caches, logs and damaged settings in your Library; device backups you pick; unused app languages, shown and never removed. |
-| **Developer & AI** | Xcode build data, device support files, simulator caches, npm, pnpm, Bun, Gradle, Cargo, Go and pub caches, web caches of Chromium-based apps, and Ollama, Hugging Face, LM Studio and Whisper models (never pre-selected). |
+| **Developer & AI** | Xcode build data, device support files, simulator caches, npm, pnpm, Yarn, Bun, uv, Composer, Gradle, Maven, NuGet, Cargo, Go and pub caches, web caches of Chromium-based apps, and Ollama, Hugging Face, LM Studio, PyTorch and Whisper models (never pre-selected). |
 | **App Leftovers** | Files left behind by apps you already removed, matched by app ID and shown with the app's name. |
-| **Uninstaller** | Pick an app and see the app plus every file it made, then move them all to the Trash together. |
+| **Installers** | Disk images and packages in Downloads, Desktop and Documents. Never pre-selected. |
+| **Uninstaller** | Pick an app, or drop one on the window, and see the app plus every file it made, then move them all to the Trash together. Unused means there's evidence: apps that work in the background, like Safari extensions, never count. |
 | **Large & Old Files** | Your biggest files with last-opened dates, kinds and Quick Look. |
 | **Duplicates** | Byte-identical files, found by size, then partial hash, then full SHA-256. The newest copy always stays. |
 | **Trash** | What is in your Trash and how much it holds. View only. |
 | **Protection** | Every background item checked for who signed it and for the signs malware and adware leave; which apps can use your camera, microphone, screen and files. |
 | **Memory** | Memory pressure, a breakdown, swap, a ten-minute chart and the heaviest apps with Quit. No fake "free RAM" button. |
-| **Maintenance** | Explained tasks with their exact commands and a log of every run. |
+| **Maintenance** | Explained tasks with their exact commands and a log of every run, from flushing the DNS cache to restarting the Dock. |
 | **Startup Items** | Background items in plain words, with on and off switches for your own via `launchctl`. |
 | **Space Map** | A treemap of your biggest folders, so you can see where space goes. |
 | **History** | Every action BareMac took, each one with Put Back. |
-| **Menu bar** | Live storage, memory, processor, battery and network tiles, sampled only while the panel is open. |
+| **Menu bar** | Live storage, memory, processor, battery and network tiles, sampled only while the panel is open. You can also show the numbers themselves in the menu bar. |
 
 ## Screenshots
 
@@ -105,6 +106,17 @@ You can also open `Package.swift` in Xcode and run the `BareMac` scheme.
 Issues and pull requests are welcome. If you are planning a bigger change, open an
 issue first so we can talk through the approach. Anything that touches files has to
 keep the safety contract above, and the tests have to prove it.
+
+## Acknowledgements
+
+The optional menu bar numbers follow the look of [Stats](https://github.com/exelban/stats)
+(MIT). [Mole](https://github.com/tw93/Mole), [Pearcleaner](https://github.com/alienator88/Pearcleaner)
+and [PureMac](https://github.com/momenbasel/PureMac) gave ideas for what to look for; no code
+was taken from them.
+
+Everything you see and hear is BareMac's own: the 3D objects and the icon are rendered by
+`Scripts/icons3d/render.swift` and `Scripts/make-icon.py`, and the sounds are synthesised by
+`Scripts/make-sounds.py`.
 
 ## License
 

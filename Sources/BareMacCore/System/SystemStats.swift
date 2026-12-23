@@ -218,12 +218,8 @@ public struct BatteryStats: Sendable, Hashable {
             let plugged = (description[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue
             let minutes = (charging ? description[kIOPSTimeToFullChargeKey] : description[kIOPSTimeToEmptyKey]) as? Int
             let registry = smartBattery()
-            var health: Double?
-            if let design = registry["DesignCapacity"] as? Int, design > 0 {
-                let full = (registry["AppleRawMaxCapacity"] as? Int) ?? (registry["NominalChargeCapacity"] as? Int)
-                health = full.map { min(1.0, Double($0) / Double(design)) }
-            }
-            let temperature = (registry["Temperature"] as? Int).map { Double($0) / 100 }
+            let health = health(in: registry)
+            let temperature = registryValue("Temperature", in: registry).map { Double($0) / 100 }
             return BatteryStats(
                 percent: Int((Double(current) / Double(maximum) * 100).rounded()),
                 isCharging: charging, isPluggedIn: plugged,
@@ -233,6 +229,19 @@ public struct BatteryStats: Sendable, Hashable {
             )
         }
         return nil
+    }
+
+    /// Full charge capacity today compared with when new, 0...1.
+    static func health(in registry: [String: Any]) -> Double? {
+        guard let design = registryValue("DesignCapacity", in: registry), design > 0 else { return nil }
+        let full = registryValue("NominalChargeCapacity", in: registry) ?? registryValue("AppleRawMaxCapacity", in: registry)
+        return full.map { min(1.0, Double($0) / Double(design)) }
+    }
+
+    /// Older systems keep battery readings at the top level; newer ones keep them
+    /// one level down, inside `BatteryData`.
+    private static func registryValue(_ key: String, in registry: [String: Any]) -> Int? {
+        (registry[key] as? Int) ?? ((registry["BatteryData"] as? [String: Any])?[key] as? Int)
     }
 
     static func smartBattery() -> [String: Any] {

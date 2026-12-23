@@ -6,7 +6,7 @@ public struct MaintenanceTask: Sendable, Hashable, Identifiable {
     public enum ID: String, Sendable, CaseIterable, Codable, Hashable {
         case reregisterApps, resetQuickLook, clearFontCaches, deleteUnavailableSimulators
         case flushDNS, reindexSpotlight, thinSnapshots, repairHomePermissions, purgeMemory, emptyTrash
-        case restartWiFi, lowPowerOn, lowPowerOff
+        case restartWiFi, lowPowerOn, lowPowerOff, restartDock, restartFinder
     }
 
     /// The script behind Restart Wi-Fi. It finds the Wi-Fi port itself, so the
@@ -78,6 +78,20 @@ public struct MaintenanceTask: Sendable, Hashable, Identifiable {
                 whenToRun: "Previews or thumbnails look wrong, old or blank.",
                 executable: "/usr/bin/qlmanage", arguments: ["-r", "cache"],
                 needsAdmin: false, isAdvanced: false, symbol: "eye", caution: nil
+            ),
+            MaintenanceTask(
+                id: .restartDock, title: "Restart the Dock",
+                summary: "Closes the Dock, and macOS opens it again right away. Mission Control and Spaces restart with it.",
+                whenToRun: "The Dock is stuck, an icon won't go away, or Mission Control stops responding.",
+                executable: "/usr/bin/killall", arguments: ["Dock"],
+                needsAdmin: false, isAdvanced: false, symbol: "dock.rectangle", caution: "The Dock disappears for a moment. Your apps stay open."
+            ),
+            MaintenanceTask(
+                id: .restartFinder, title: "Restart Finder",
+                summary: "Closes Finder, and macOS opens it again right away.",
+                whenToRun: "Finder is stuck, or the Desktop doesn't show new files.",
+                executable: "/usr/bin/killall", arguments: ["Finder"],
+                needsAdmin: false, isAdvanced: false, symbol: "macwindow", caution: "Wait until files finish copying first, because this stops a copy that's running."
             ),
             MaintenanceTask(
                 id: .clearFontCaches, title: "Clear your font caches",

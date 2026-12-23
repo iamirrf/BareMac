@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The seven places in the tab bar. Each one holds one or more screens, shown as tabs
-/// at the top of the window, so the sidebar stays short and calm.
+/// The seven places in the bar at the top. Each one opens on a front page; its lists sit one
+/// and two levels below, so no screen has to show everything.
 enum Destination: String, CaseIterable, Identifiable, Hashable {
     case checkup, cleanup, protection, speed, apps, files, history
 
@@ -10,7 +10,7 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
     var modules: [Module] {
         switch self {
         case .checkup: [.checkup]
-        case .cleanup: [.systemJunk, .developer, .leftovers, .trash]
+        case .cleanup: [.systemJunk, .developer, .leftovers, .installers, .trash]
         case .protection: [.protection]
         case .speed: [.memory, .network, .battery, .maintenance, .startupItems]
         case .apps: [.uninstaller]
@@ -21,46 +21,25 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .checkup: "Check-up"
+        case .checkup: "Smart Scan"
         case .cleanup: "Cleanup"
         case .protection: "Protection"
         case .speed: "Speed"
         case .apps: "Apps"
-        case .files: "Files & Storage"
-        case .history: "History"
-        }
-    }
-
-    /// The name under the icon in the tab bar.
-    var shortTitle: String {
-        switch self {
-        case .protection: "Protect"
         case .files: "Files"
-        default: title
+        case .history: "History"
         }
     }
 
     var symbol: String {
         switch self {
-        case .checkup: "heart.text.square"
-        case .cleanup: "sparkles"
+        case .checkup: "lifepreserver"
+        case .cleanup: "trash"
         case .protection: "checkmark.shield"
         case .speed: "gauge.with.needle"
         case .apps: "square.grid.2x2"
-        case .files: "internaldrive"
-        case .history: "clock.arrow.circlepath"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .checkup: .pink
-        case .cleanup: .teal
-        case .protection: .red
-        case .speed: .blue
-        case .apps: .orange
-        case .files: .indigo
-        case .history: .gray
+        case .files: "folder"
+        case .history: "hourglass"
         }
     }
 
@@ -75,7 +54,7 @@ extension Module {
         Destination.allCases.first { $0.modules.contains(self) } ?? .checkup
     }
 
-    /// The short name used on a tab.
+    /// The short name used in lists.
     var tabTitle: String {
         switch self {
         case .overview: "Storage"

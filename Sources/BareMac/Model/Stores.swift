@@ -119,6 +119,32 @@ final class LeftoversStore: Checklist {
     }
 }
 
+// MARK: - Installers
+
+@MainActor @Observable
+final class InstallersStore: Checklist {
+    let task = ScanTask<InstallersResult>()
+    var checked: Set<String> = []
+
+    var result: InstallersResult? { task.value }
+    var items: [FoundItem] { result?.items ?? [] }
+    var checkedItems: [FoundItem] { items.filter { isChecked($0) } }
+    var checkedBytes: Int64 { checkedItems.totalBytes }
+
+    func scan(_ context: ScanContext) {
+        let scanner = InstallersScanner(environment: context.environment, policy: context.policy, ignored: context.ignored)
+        task.run({ progress in try await scanner.scan(progress: progress) }) { [weak self] result in
+            guard let self else { return }
+            // Nothing is ticked for you, and a rescan keeps what you ticked.
+            self.checked.formIntersection(result.items.map(\.id))
+        }
+    }
+
+    func request() -> CleanRequest {
+        CleanRequest(origin: Module.installers.title, entries: checkedItems.map(CleanRequest.Entry.init))
+    }
+}
+
 // MARK: - Uninstaller
 
 @MainActor @Observable
@@ -134,15 +160,22 @@ final class UninstallerStore: Checklist {
     var filter: Filter = .all
     /// Read in the background after the app list loads, keyed by app path.
     private(set) var facts: [String: AppFacts] = [:]
+    private(set) var isReadingFacts = false
 
-    func loadFacts(_ apps: [InstalledApp]) {
-        let missing = apps.filter { facts[$0.id] == nil }
-        guard !missing.isEmpty else { return }
+    /// Reads what isn't known yet, or everything again after a scan.
+    func loadFacts(_ context: ScanContext, refresh: Bool = false) {
+        let apps = (context.inventory?.apps ?? []).filter { refresh || facts[$0.id] == nil }
+        guard !apps.isEmpty else { return }
+        isReadingFacts = true
+        let home = context.environment.home, access = context.hasFullDiskAccess, running = context.runningApps
         Task {
             let read = await Task.detached(priority: .utility) {
-                Dictionary(uniqueKeysWithValues: missing.map { ($0.id, AppFacts.read($0)) })
+                Dictionary(uniqueKeysWithValues: apps.map { app in
+                    (app.id, AppFacts.read(app, home: home, hasFullDiskAccess: access, isRunning: running.contains(app.bundleIdentifier)))
+                })
             }.value
             facts.merge(read) { _, new in new }
+            isReadingFacts = false
         }
     }
     private(set) var selectedAppID: String?
@@ -155,15 +188,21 @@ final class UninstallerStore: Checklist {
     func apps(_ context: ScanContext) -> [InstalledApp] {
         guard let inventory = context.inventory else { return [] }
         let all = AppFootprintScanner(environment: context.environment, policy: context.policy, inventory: inventory).uninstallableApps()
-        let filtered: [InstalledApp] = switch filter {
-        case .all: all
-        case .unused: all.filter { facts[$0.id]?.isUnused() ?? false }
-        case .appStore: all.filter { facts[$0.id]?.source == .appStore }
-        case .intel: all.filter { facts[$0.id]?.isIntelOnly ?? false }
-        }
+        let filtered = all.filter { matches(filter, $0) }
         let query = search.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return filtered }
         return filtered.filter { $0.name.localizedCaseInsensitiveContains(query) || $0.bundleIdentifier.localizedCaseInsensitiveContains(query) }
+    }
+
+    func count(_ filter: Filter, in apps: [InstalledApp]) -> Int { apps.count { matches(filter, $0) } }
+
+    private func matches(_ filter: Filter, _ app: InstalledApp) -> Bool {
+        switch filter {
+        case .all: true
+        case .unused: facts[app.id]?.isUnused() ?? false
+        case .appStore: facts[app.id]?.source == .appStore
+        case .intel: facts[app.id]?.isIntelOnly ?? false
+        }
     }
 
     func select(_ app: InstalledApp, context: ScanContext) {

@@ -27,8 +27,8 @@ struct ProtectionView: View {
     @State private var tab = Tab.background
 
     enum Tab: String, CaseIterable, Identifiable {
-        case background = "Background items"
-        case permissions = "App permissions"
+        case background = "Background"
+        case permissions = "Permissions"
         var id: String { rawValue }
     }
 
@@ -39,22 +39,16 @@ struct ProtectionView: View {
             module: .protection,
             state: store.audit.moduleState { _ in false },
             headline: flagged.map { count in
-                Headline(text: count == 0 ? "Nothing unusual" : "\(count) to look at",
-                         caption: count == 0 ? "No background item shows the signs malware and adware leave." : "Background items with signs that malware and adware often leave. Each one says why.")
+                Headline(text: count == 0 ? "Nothing unusual" : "\(count)", caption: count == 0 ? "" : "to look at")
             },
             copy: ModuleCopy(
                 readyTitle: "Check what runs in the background",
                 readyMessage: "BareMac reads every login and background item, checks who signed the program it starts, and points out the signs malware and adware leave. macOS's own XProtect keeps scanning for known malware too.",
-                emptyTitle: "", emptyMessage: "", accents: ["shield", "lock", "checkmark.seal"]
+                emptyTitle: "", emptyMessage: ""
             ),
             rescanProgress: store.audit.isRunning && store.audit.value != nil ? store.audit.progress : nil
         ) {
-            Picker("Show", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 320)
+            Segments(options: Tab.allCases.map { ($0, $0.rawValue) }, selection: $tab).frame(width: 240)
         } content: {
             switch tab {
             case .background: BackgroundList(result: store.audit.value)
@@ -70,27 +64,26 @@ private struct BackgroundList: View {
     var body: some View {
         if let result {
             List {
-                ForEach(result.findings) { finding in
-                    HStack(alignment: .top, spacing: 12) {
+                ForEach(result.findings.sorted { $0.level > $1.level }) { finding in
+                    HStack(spacing: 12) {
                         Image(systemName: symbol(finding.level))
                             .foregroundStyle(color(finding.level))
                             .font(.title3)
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(finding.label).font(.body.weight(.medium)).lineLimit(1)
-                            Text(finding.origin.plainName + (finding.signature.map { " · " + $0.plainDescription } ?? ""))
-                                .font(.caption).foregroundStyle(.secondary)
-                            ForEach(finding.reasons, id: \.self) { reason in
-                                Text("• " + reason).font(.callout).foregroundStyle(finding.level >= .worth ? .primary : .secondary)
+                            Text(BundleID.displayName(for: finding.label)).font(.body.weight(.medium)).lineLimit(1)
+                            // Only what needs a decision explains itself; the rest is on hover.
+                            if finding.level >= .worth, let reason = finding.reasons.first {
+                                Text(reason).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                             }
-                            if let program = finding.programPath {
-                                Text(program).font(.caption.monospaced()).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
-                            }
+                            if let program = finding.programPath { PathLine(path: program) }
                         }
                         Spacer()
-                        Button("Show") { Workspace.reveal(finding.plistURL) }
-                            .help("Show its settings file in Finder")
+                        if finding.level >= .worth { Button("Show") { Workspace.reveal(finding.plistURL) }.clearButton().help("Show its settings file in Finder") }
                     }
+                    .listRowSeparator(.hidden)
+                    .contextMenu { ItemMenu(url: finding.plistURL) }
+                    .help(([finding.label, finding.origin.plainName, finding.signature?.plainDescription].compactMap { $0 } + finding.reasons).joined(separator: "\n"))
                     .padding(.vertical, 4)
                 }
             }
@@ -110,10 +103,9 @@ private struct BackgroundList: View {
 
     private func color(_ level: StartupFinding.Level) -> Color {
         switch level {
-        case .fine: .green
-        case .note: .secondary
-        case .worth: .orange
-        case .suspicious: .red
+        case .fine, .note: Neutral.stone
+        case .worth: Neutral.ochre
+        case .suspicious: Neutral.clay
         }
     }
 }
@@ -137,16 +129,13 @@ private struct PermissionsList: View {
                                     icon(grant).resizable().frame(width: 22, height: 22)
                                     Text(name(grant)).lineLimit(1)
                                     Spacer()
-                                    if let date = grant.lastModified {
-                                        Text("since \(Format.day(date))").font(.caption).foregroundStyle(.secondary)
-                                    }
                                 }
                             }
                         } header: {
                             HStack {
                                 Label(service.title, systemImage: service.symbol)
                                 Spacer()
-                                Button("Change in Settings") { Workspace.openPrivacySettings(anchor: service.settingsAnchor) }
+                                Button("Change") { Workspace.openPrivacySettings(anchor: service.settingsAnchor) }
                                     .buttonStyle(.link)
                             }
                         }

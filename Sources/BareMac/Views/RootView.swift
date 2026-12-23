@@ -5,21 +5,35 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(OnboardingView.key) private var hasOnboarded = false
+    @State private var isDropping = false
+    /// The window opens from black.
+    @State private var hasOpened = false
 
     var body: some View {
-        NavigationStack {
-            DestinationView(destination: model.selection.destination)
+        VStack(spacing: 0) {
+            TopBar()
+            StageView()
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            GlassTabBar()
-                .padding(.top, 6)
-                .padding(.bottom, 14)
-        }
+        .overlay { if isDropping { DropHint().transition(.opacity) } }
+        .overlay { Color.black.opacity(hasOpened ? 0 : 1).ignoresSafeArea().allowsHitTesting(false) }
+        .onAppear { withAnimation(.easeOut(duration: 1.1)) { hasOpened = true } }
+        .background { NeutralBackdrop(destination: model.place, stage: model.stage) }
+        .background { WindowSetup() }
+        .ignoresSafeArea()
+        .foregroundStyle(Neutral.ivory)
+        .tint(Neutral.sand)
+        .preferredColorScheme(.dark)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let app = urls.first(where: { $0.pathExtension.lowercased() == "app" }) else { return false }
+            Feedback.play(.on)
+            model.showUninstaller(for: app)
+            return true
+        } isTargeted: { targeted in withAnimation(.smooth(duration: 0.2)) { isDropping = targeted } }
         .sheet(isPresented: sheetBinding) {
-            ConfirmSheet().environment(model)
+            ConfirmSheet().environment(model).neutralSheet()
         }
         .sheet(isPresented: Binding(get: { !hasOnboarded }, set: { _ in })) {
-            OnboardingView().environment(model)
+            OnboardingView().environment(model).neutralSheet()
         }
         .alert("BareMac couldn't do that", isPresented: errorBinding) {
             Button("OK") { model.clean.errorMessage = nil }
@@ -30,7 +44,7 @@ struct RootView: View {
             model.didBecomeActive()
         }
         .onReceive(NotificationCenter.default.publisher(for: TrashWatcher.openLeftovers)) { _ in
-            model.selection = .leftovers
+            model.review(.leftovers)
         }
     }
 
@@ -48,42 +62,139 @@ struct RootView: View {
     }
 }
 
-/// The way around BareMac: seven places in one floating Liquid Glass bar at the
-/// bottom of the window, like a tab bar on iPhone. The selected place carries a
-/// soft pill that slides between tabs.
-struct GlassTabBar: View {
+extension View {
+    func neutralSheet() -> some View {
+        foregroundStyle(Neutral.ivory)
+            .tint(Neutral.sand)
+            .preferredColorScheme(.dark)
+            .presentationBackground { SmallBackdrop() }
+    }
+}
+
+/// Drag an app in from Finder to see everything that would go with it.
+private struct DropHint: View {
+    var body: some View {
+        ZStack {
+            Neutral.ink.opacity(0.72)
+            VStack(spacing: 18) {
+                Image(systemName: "shippingbox.and.arrow.backward").font(.system(size: 54, weight: .ultraLight)).foregroundStyle(Neutral.champagne)
+                Text("Drop an app to uninstall it").font(.system(size: 28, weight: .light))
+                Text("You see the list before anything moves.").font(.system(size: 15)).foregroundStyle(Neutral.ivory.opacity(0.6))
+            }
+            RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Neutral.goldFill, lineWidth: 1.5).shadow(color: Neutral.gold.opacity(0.8), radius: 12).padding(16)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
+/// Lets the window be dragged from any empty spot, and gives it a bar tall enough that the
+/// close, minimise and zoom buttons line up with BareMac's own.
+private struct WindowSetup: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            guard let window else { return }
+            window.isMovableByWindowBackground = true
+            window.backgroundColor = NSColor(Neutral.ink)
+            window.titlebarSeparatorStyle = .none
+            if window.toolbar == nil {
+                let toolbar = NSToolbar()
+                toolbar.showsBaselineSeparator = false
+                window.toolbar = toolbar
+                window.toolbarStyle = .unified
+            }
+            alignButtons()
+            for button in buttons {
+                button.postsFrameChangedNotifications = true
+                NotificationCenter.default.addObserver(self, selector: #selector(buttonsMoved), name: NSView.frameDidChangeNotification, object: button)
+            }
+            for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didExitFullScreenNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(buttonsMoved), name: name, object: window)
+            }
+        }
+
+        /// macOS places the three one after another, so this looks again once it has finished.
+        @objc private func buttonsMoved() {
+            alignButtons()
+            DispatchQueue.main.async { [weak self] in self?.alignButtons() }
+        }
+
+        private var buttons: [NSButton] {
+            [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window?.standardWindowButton($0) }
+        }
+
+        /// Puts the close, minimise and zoom buttons on the centre line of the menu, and keeps them
+        /// there when macOS lays the window out again.
+        private func alignButtons() {
+            guard let window, !window.styleMask.contains(.fullScreen) else { return }
+            for button in buttons {
+                guard let bar = button.superview else { continue }
+                let distance = TopBar.height / 2 - button.frame.height / 2
+                let y = bar.isFlipped ? distance : bar.bounds.height - distance - button.frame.height
+                if y >= 0, abs(button.frame.origin.y - y) > 0.5 { button.setFrameOrigin(NSPoint(x: button.frame.origin.x, y: y)) }
+            }
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) {}
+}
+
+/// The way around: the side menu, laid along the top. The places come first; History and
+/// Settings keep to the far end.
+struct TopBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var pill
 
+    static let height: CGFloat = 64
+
     var body: some View {
-        let current = model.selection.destination
-        GlassGroup(spacing: 0) {
-            HStack(spacing: 2) {
-                ForEach(Destination.allCases) { destination in
-                    TabBarButton(
-                        destination: destination,
-                        isSelected: destination == current,
-                        busy: destination.modules.contains { model.isScanning($0) },
-                        attention: attention(destination),
-                        pill: pill
-                    ) {
-                        if reduceMotion {
-                            model.open(destination)
-                        } else {
-                            withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) { model.open(destination) }
-                        }
-                    }
-                }
-            }
-            .padding(5)
-            .glass(.capsule, interactive: true)
+        // In a narrow window the far end drops its names, as the side menu did.
+        ViewThatFits(in: .horizontal) {
+            bar(isSlim: false)
+            bar(isSlim: true)
         }
-        .frame(maxWidth: .infinity)
+        .padding(.leading, 100)
+        .padding(.trailing, 14)
+        .frame(height: Self.height)
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [.clear, Neutral.ivory.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing).frame(height: 1)
+        }
     }
 
-    /// A small dot on a tab when something there is worth a look.
-    private func attention(_ destination: Destination) -> Bool {
+    private func bar(isSlim: Bool) -> some View {
+        HStack(spacing: 6) {
+            ForEach(Destination.allCases.filter { $0 != .history }) { item($0, isSlim: false) }
+            Spacer(minLength: 12)
+            item(.history, isSlim: isSlim)
+            SettingsLink {
+                MenuLabel(symbol: "gearshape", title: "Settings", isSlim: isSlim, isSelected: false, isBusy: false, needsLook: false, pill: pill)
+            }
+            .buttonStyle(QuietStyle())
+            .help("Settings")
+            .accessibilityLabel("Settings")
+        }
+    }
+
+    private func item(_ destination: Destination, isSlim: Bool) -> some View {
+        let isSelected = destination == model.place
+        return Button {
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { model.open(destination) }
+        } label: {
+            MenuLabel(
+                symbol: destination.symbol, title: destination.title, isSlim: isSlim, isSelected: isSelected,
+                isBusy: !isSelected && model.isWorking(destination), needsLook: needsLook(destination), pill: pill
+            )
+        }
+        .buttonStyle(QuietStyle())
+        .help("\(destination.title) (⌘\(String(destination.shortcut.character)))")
+        .accessibilityLabel(destination.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// A small dot when something there is worth a look.
+    private func needsLook(_ destination: Destination) -> Bool {
         switch destination {
         case .cleanup: model.suggestedBytes >= 1_000_000_000
         case .protection: (model.protection.audit.value?.findings.contains { $0.level == .suspicious }) ?? false
@@ -93,76 +204,49 @@ struct GlassTabBar: View {
     }
 }
 
-private struct TabBarButton: View {
-    let destination: Destination
+/// One place in the menu: a light icon and its name, on a rounded glass tile when you're there.
+private struct MenuLabel: View {
+    let symbol: String
+    let title: String
+    let isSlim: Bool
     let isSelected: Bool
-    let busy: Bool
-    let attention: Bool
+    let isBusy: Bool
+    let needsLook: Bool
     let pill: Namespace.ID
-    let action: () -> Void
-
     @State private var hovering = false
 
+    private let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 3) {
-                Image(systemName: destination.symbol)
-                    .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
-                    .symbolVariant(isSelected ? .fill : .none)
-                    .frame(height: 22)
-                    .overlay(alignment: .topTrailing) {
-                        if busy {
-                            ProgressView().controlSize(.mini).offset(x: 12, y: -4)
-                        } else if attention {
-                            Circle().fill(.orange).frame(width: 7, height: 7).offset(x: 6, y: -2)
-                        }
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: isSelected ? .medium : .light))
+                .frame(width: 26, height: 26)
+                .overlay(alignment: .topTrailing) {
+                    if isBusy {
+                        ProgressView().controlSize(.mini).offset(x: 8, y: -6)
+                    } else if needsLook {
+                        Circle().fill(Neutral.ochre).frame(width: 6, height: 6).offset(x: 3, y: -1)
                     }
-                Text(destination.shortTitle)
-                    .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(isSelected ? AnyShapeStyle(destination.tint) : AnyShapeStyle(.primary.opacity(0.78)))
-            .frame(width: 82, height: 50)
-            .background {
-                if isSelected {
-                    Capsule(style: .continuous)
-                        .fill(destination.tint.opacity(0.16))
-                        .matchedGeometryEffect(id: "pill", in: pill)
-                } else if hovering {
-                    Capsule(style: .continuous).fill(.primary.opacity(0.06))
                 }
+            if !isSlim {
+                Text(title).font(.system(size: 15, weight: isSelected ? .medium : .regular)).lineLimit(1).fixedSize()
             }
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help("\(destination.title) (⌘\(String(destination.shortcut.character)))")
-        .accessibilityLabel(destination.title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-/// One place: its tabs on top, the selected screen below.
-struct DestinationView: View {
-    @Environment(AppModel.self) private var model
-    let destination: Destination
-
-    var body: some View {
-        ModuleView(module: model.selection)
-            .id(model.selection)
-            .softTopEdge()
-            .toolbar {
-                if destination.modules.count > 1 {
-                    ToolbarItem(placement: .principal) {
-                        Picker(destination.title, selection: Binding(get: { model.selection }, set: { model.selection = $0 })) {
-                            ForEach(destination.modules) { Text($0.tabTitle).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
-                    }
-                }
+        .foregroundStyle(Neutral.ivory.opacity(isSelected ? 1 : 0.72))
+        .padding(.horizontal, 13)
+        .frame(height: 48)
+        .background {
+            if isSelected {
+                shape.fill(Neutral.ivory.opacity(0.10))
+                    .glass(.rounded(15))
+                    .matchedGeometryEffect(id: "pill", in: pill)
+            } else if hovering {
+                shape.fill(Neutral.ivory.opacity(0.06))
             }
+        }
+        .contentShape(shape)
+        .onHover { hovering = $0 }
     }
 }
 
@@ -170,17 +254,13 @@ struct ModuleView: View {
     let module: Module
 
     var body: some View {
-        content
-    }
-
-    @ViewBuilder
-    private var content: some View {
         switch module {
-        case .checkup: CheckupView()
+        case .checkup: EmptyView()
         case .overview: OverviewView()
         case .systemJunk: SystemJunkView()
         case .developer: DeveloperView()
         case .leftovers: LeftoversView()
+        case .installers: InstallersView()
         case .trash: TrashView()
         case .uninstaller: UninstallerView()
         case .protection: ProtectionView()

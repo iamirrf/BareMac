@@ -11,6 +11,21 @@ public protocol Trasher: Sendable {
     func moveToTrash(_ url: URL) throws -> URL
 }
 
+#if DEBUG
+/// Screenshots only: a demo home has its own Trash, so a demo clean never reaches the real one.
+public struct DemoTrash: Trasher {
+    private let folder: URL
+
+    public init(home: URL) { folder = home.appending(path: ".Trash", directoryHint: .isDirectory) }
+
+    public func moveToTrash(_ url: URL) throws -> URL {
+        let destination = folder.appending(path: "\(UUID().uuidString.prefix(8)) \(url.lastPathComponent)")
+        try FileManager.default.moveItem(at: url, to: destination)
+        return destination
+    }
+}
+#endif
+
 /// The real macOS Trash, through `FileManager.trashItem(at:resultingItemURL:)`.
 public struct SystemTrash: Trasher {
     public init() {}
