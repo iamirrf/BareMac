@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="website/assets/icon.png" width="128" height="128" alt="BareMac icon">
+  <img src="website/assets/banner.png" width="880" alt="BareMac — the Mac cleaner that shows its work">
+</p>
+
+<p align="center">
+  <img src="website/assets/icon.png" width="96" height="96" alt="BareMac icon">
 </p>
 
 <h1 align="center">BareMac</h1>
@@ -24,6 +28,25 @@ BareMac shows you exactly what is taking space on your Mac, explains every item 
 plain language, and lets you clean it safely. Every byte is measured, every path is
 shown, and everything it moves can be put back.
 
+## What's new
+
+The current version is **1.0.0**. There are no tagged GitHub releases yet — the work
+below is live on `main` and will ship with the first release.
+
+**December 2026 — accessibility and transparency pass** (30+ merged pull requests):
+
+- **Full names and full paths everywhere.** Rows in Trash, Duplicates, the
+  Uninstaller, Large & Old Files, Space Map and Startup Items now reveal the complete
+  name and original path instead of a truncated label.
+- **VoiceOver support.** Scanning progress and sizes are announced properly,
+  including speaking incomplete sizes as a floor ("at least…") while a scan runs.
+- **Reduce Motion respected.** The Space Map treemap calms its animation when macOS
+  asks it to.
+- **Security policy published.** [SECURITY.md](SECURITY.md) explains what counts as a
+  safety bug in BareMac and how to report it privately.
+- **Documentation pass.** The app shell, the ActionLog, the formatters and the scan
+  lifecycle are now documented in the code where they live.
+
 ## The safety contract
 
 BareMac is built on promises, and each one is enforced in code and proven by tests.
@@ -36,7 +59,21 @@ BareMac is built on promises, and each one is enforced in code and proven by tes
 6. **Allowlist discipline.** BareMac only touches well-known, safe locations. Anything uncertain is shown as information only.
 7. **Honesty.** No "RAM booster", no fake optimization. If something cannot be done safely and truthfully, it is not in BareMac.
 
-The details live in [How BareMac stays safe](docs/safety.md).
+The details live in [How BareMac stays safe](docs/safety.md) — each promise, the code
+that keeps it, and the tests that prove it.
+
+## Why BareMac
+
+Most cleaners ask you to trust them. BareMac is built so you don't have to:
+
+- **You see the exact list before anything moves** — every item, its real path, and
+  its measured size. The button says exactly what will happen: "Move 1.24 GB to Trash".
+- **Nothing is ever deleted.** Everything goes to the Trash, every move is written to
+  an action log, and History has a Put Back for each one.
+- **It cannot phone home.** There is no networking code in the app at all, and a test
+  fails the build if any appears.
+- **The claims are checkable.** The safety contract is not marketing copy: it maps to
+  specific code and specific tests you can read in this repository.
 
 ## What it does
 
@@ -64,7 +101,32 @@ The details live in [How BareMac stays safe](docs/safety.md).
     <td><img src="website/assets/screens/uninstaller.png" alt="Uninstaller: an app together with every file it made, ready to move to the Trash"></td>
     <td><img src="website/assets/screens/duplicates.png" alt="Duplicates: byte-identical files grouped together, with the newest copy kept"></td>
   </tr>
+  <tr>
+    <td><img src="website/assets/screens/largeFiles.png" alt="Large and Old Files: the biggest files with last-opened dates and kinds"></td>
+    <td><img src="website/assets/screens/leftovers.png" alt="App Leftovers: files left behind by removed apps, matched by app ID and shown with the app's name"></td>
+  </tr>
+  <tr>
+    <td><img src="website/assets/screens/trash.png" alt="Trash: what is in the Trash and how much it holds, view only"></td>
+    <td><img src="website/assets/screens/startupItems.png" alt="Startup Items: background items explained in plain words, with on and off switches"></td>
+  </tr>
+  <tr>
+    <td><img src="website/assets/screens/history.png" alt="History: every action BareMac took, each one with Put Back"></td>
+    <td></td>
+  </tr>
 </table>
+
+## Install
+
+There are no prebuilt downloads yet. Until the first tagged release lands (see the
+roadmap), BareMac is built from source — it takes a couple of minutes with Xcode
+installed:
+
+```bash
+git clone https://github.com/iamirrf/BareMac.git
+cd BareMac
+Scripts/build-app.sh --adhoc  # builds dist/BareMac.app, ad-hoc signed
+open dist/BareMac.app
+```
 
 ## Build from source
 
@@ -82,10 +144,24 @@ open dist/BareMac.app
 Add `--universal` to the build script for a combined Apple silicon and Intel build.
 You can also open `Package.swift` in Xcode and run the `BareMac` scheme.
 
+## Roadmap
+
+- **First tagged release** — a signed, notarized DMG on GitHub Releases, with the
+  release pipeline scripts checked in alongside `build-app.sh`.
+- **Homebrew** — a tap and cask, so installing is one `brew install --cask` command.
+- **LICENSE file** — the project is free and open source; the standalone license file
+  still needs to be added to the repository.
+- **The website** — `website/` currently holds the icon and screenshots; the pages
+  themselves are still to come.
+- **Open issues** — test coverage for the Links helpers
+  ([#76](https://github.com/iamirrf/BareMac/issues/76)) and fuller documentation of
+  the scan state ([#75](https://github.com/iamirrf/BareMac/issues/75)).
+
 ## Documentation
 
 - [How BareMac stays safe](docs/safety.md): the contract, the code that keeps it, the tests that prove it
 - [Architecture](docs/architecture.md): how the core engine and the app fit together
+- [Security policy](SECURITY.md): what counts as a safety bug and how to report it
 
 ## Contributing
 
@@ -95,4 +171,6 @@ keep the safety contract above, and the tests have to prove it.
 
 ## License
 
-BareMac is released under the MIT License.
+BareMac is free and open source, released under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Amirhossein Aref
