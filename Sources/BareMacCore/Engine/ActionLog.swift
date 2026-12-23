@@ -14,18 +14,28 @@ public struct ActionRecord: Sendable, Codable, Hashable, Identifiable {
         case startupItemTurnedOn
     }
 
+    /// This record's own identity, separate from the batch it belongs to.
     public let id: UUID
+    /// Every record written by one clean run shares a batch ID, so a restore
+    /// can find and undo exactly that run.
     public let batchID: UUID
+    /// When the action happened.
     public let date: Date
     public let kind: Kind
     /// The module that did it, for example "System Junk".
     public let origin: String
     /// `CleanCategory.rawValue`, or "startupItem".
     public let category: String
+    /// The name shown for the item in the UI and in the log.
     public let label: String
+    /// Where the item lived before the action.
     public let originalPath: String
+    /// Where the item sits in the Trash after a `.trashed` action; nil for
+    /// actions that move nothing.
     public let trashedPath: String?
+    /// Bytes the action covered, as measured before it ran.
     public let bytes: Int64
+    /// Files the action covered, as counted before it ran.
     public let fileCount: Int
     /// For `.restored`, the `.trashed` record it undid.
     public let relatedRecordID: UUID?
@@ -54,16 +64,20 @@ public struct ActionRecord: Sendable, Codable, Hashable, Identifiable {
 /// `~/Library/Application Support/BareMac/action-log.jsonl` and is plain text, so
 /// anyone can read exactly what BareMac did. Lines are never rewritten or removed.
 public struct ActionLog: Sendable {
+    /// The JSON Lines file this log appends to and reads back.
     public let fileURL: URL
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
     }
 
+    /// The standard log location under the given home directory.
     public static func defaultURL(home: URL) -> URL {
         LibraryPaths(home: home).bareMacSupport.appending(path: "action-log.jsonl")
     }
 
+    /// One shared lock for every log instance, so two parts of the app
+    /// appending at the same time can never interleave a line.
     private static let lock = NSLock()
 
     /// Appends records and forces them to disk before returning.
@@ -91,6 +105,7 @@ public struct ActionLog: Sendable {
         try handle.synchronize()
     }
 
+    /// Appends a single record; the one-record spelling of the batch append.
     public func append(_ record: ActionRecord) throws {
         try append([record])
     }
