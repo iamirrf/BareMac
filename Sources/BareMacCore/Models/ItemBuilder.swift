@@ -33,11 +33,7 @@ public struct ItemBuilder: Sendable {
         if let measurement {
             measured = measurement
         } else {
-            do {
-                measured = try DiskMeasurer.measure(url, isCancelled: { Task.isCancelled })
-            } catch is DiskMeasurer.Cancelled {
-                throw ScanError.cancelled
-            }
+            measured = try DiskMeasurer.measureForScan(url)
         }
         var reason = infoReason
         if reason == nil {
