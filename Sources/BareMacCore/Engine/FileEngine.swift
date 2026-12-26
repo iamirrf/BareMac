@@ -300,6 +300,14 @@ public actor FileEngine {
     // MARK: Helpers
 
     /// `true` for paths inside `~/.Trash` or a volume's `.Trashes` folder.
+    ///
+    /// This check is the safety gate for restore: `restore(_:)` refuses any
+    /// record whose trashed path fails it, so an item is only ever moved back
+    /// from a place BareMac treats as a real Trash location. The match is a
+    /// plain substring check on the path, so it also answers `true` for a
+    /// regular folder that merely contains a `.Trash` component, and `false`
+    /// for the Trash folder itself with nothing after it. Callers should treat
+    /// it as a conservative first gate, not as proof of a Trash root.
     public static func isInsideATrash(_ path: String) -> Bool {
         path.contains("/.Trash/") || path.contains("/.Trashes/")
     }
