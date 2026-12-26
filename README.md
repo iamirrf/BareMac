@@ -149,8 +149,6 @@ You can also open `Package.swift` in Xcode and run the `BareMac` scheme.
 - **First tagged release** — a signed, notarized DMG on GitHub Releases, with the
   release pipeline scripts checked in alongside `build-app.sh`.
 - **Homebrew** — a tap and cask, so installing is one `brew install --cask` command.
-- **LICENSE file** — the project is free and open source; the standalone license file
-  still needs to be added to the repository.
 - **The website** — `website/` currently holds the icon and screenshots; the pages
   themselves are still to come.
 - **Open issues** — test coverage for the Links helpers
