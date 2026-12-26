@@ -86,10 +86,14 @@ public struct AppFootprintScanner: Sendable {
 
                 guard let match = match(name: name, zone: zone, app: app, nameMatches: nameMatches, sharesTeam: sharesTeam) else { continue }
                 seen.insert(url.path)
+                // Folders that can hold the person's own work start unticked: they
+                // decide, never a default.
+                let holdsWork = [.applicationSupport, .containers, .groupContainers].contains(zone)
                 let item = try builder.make(
                     url: url, category: .appFile, name: zone.title,
                     explanation: zone.explanation(appName: app.name), owner: app.ref,
-                    suggested: match.suggested, note: match.note
+                    suggested: match.suggested && !holdsWork,
+                    note: match.note ?? (holdsWork ? "Left unticked because it may hold your own work." : nil)
                 )
                 if item.bytes > 0 || zone.requiredExtension != nil { related.append(item) }
             }

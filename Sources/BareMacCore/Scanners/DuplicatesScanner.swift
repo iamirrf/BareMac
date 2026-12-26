@@ -17,7 +17,7 @@ public struct DuplicateGroup: Sendable, Identifiable, Hashable {
     public let id: String
     /// Length of one copy.
     public let fileSize: Int64
-    /// Newest first. `files[0]` is the copy BareMac suggests keeping.
+    /// The original first, then newest. `files[0]` is the copy BareMac suggests keeping.
     public let files: [DuplicateFile]
 
     public var keeper: DuplicateFile { files[0] }
@@ -35,6 +35,14 @@ public struct DuplicatesResult: Sendable {
 /// Byte-identical files: same size, then the same first and last 64 KiB, then the same
 /// SHA-256 of the whole content.
 public struct DuplicatesScanner: Sendable {
+    /// "Report copy.pdf", "Report copy 2.pdf" and "Report (1).pdf" read as copies,
+    /// the names Finder and browsers give; the plain name is the one to keep.
+    public static func looksLikeACopy(_ path: String) -> Bool {
+        let name = ((path as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased()
+        let patterns = [#" copy( \d+)?$"#, #" ?\(\d+\)$"#]
+        return patterns.contains { name.range(of: $0, options: .regularExpression) != nil }
+    }
+
     public let environment: ScanEnvironment
     public let policy: SafetyPolicy
     public let roots: [URL]?
@@ -118,7 +126,12 @@ public struct DuplicatesScanner: Sendable {
         var groups: [DuplicateGroup] = []
         for (digest, files) in identical {
             try checkCancellation()
-            let sorted = files.sorted { $0.modified != $1.modified ? $0.modified > $1.modified : $0.path < $1.path }
+            let sorted = files.sorted { a, b in
+                let ca = Self.looksLikeACopy(a.path), cb = Self.looksLikeACopy(b.path)
+                if ca != cb { return !ca }
+                if a.modified != b.modified { return a.modified > b.modified }
+                return a.path.count != b.path.count ? a.path.count < b.path.count : a.path < b.path
+            }
             let others = sorted.count - 1
             var copies: [DuplicateFile] = []
             for (index, file) in sorted.enumerated() {

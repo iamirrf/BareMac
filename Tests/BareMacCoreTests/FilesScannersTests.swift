@@ -82,7 +82,7 @@ struct DuplicatesScannerTests {
         try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -daysAgo * 86_400)], ofItemAtPath: url.path)
     }
 
-    @Test("Identical files are grouped; the newest copy is kept and never suggested")
+    @Test("Identical files are grouped; an original name beats '(1)', then the newest is kept, never suggested")
     func grouping() async throws {
         let fx = try Fixture()
         let data = Fixture.bytes(300_000, seed: 7)
@@ -95,12 +95,12 @@ struct DuplicatesScannerTests {
         let result = try await scan(fx)
         let group = try #require(result.groups.first)
         #expect(result.groups.count == 1)
-        #expect(group.files.map(\.item.url.path) == [b.path, c.path, a.path], "newest first")
-        #expect(group.keeper.item.url == b)
+        #expect(group.files.map(\.item.url.path) == [c.path, a.path, b.path], "plain names first, newest first among them")
+        #expect(group.keeper.item.url == c)
         #expect(!group.keeper.item.isSuggested)
-        #expect(group.suggestedRemovals.map(\.item.url) == [c, a])
+        #expect(group.suggestedRemovals.map(\.item.url) == [a, b])
         #expect(group.fileSize == 300_000)
-        #expect(group.reclaimableBytes == foundationAllocatedSize(a) + foundationAllocatedSize(c))
+        #expect(group.reclaimableBytes == foundationAllocatedSize(a) + foundationAllocatedSize(b))
         fx.expectOnlyAllowedOffered(group.files.map(\.item))
     }
 

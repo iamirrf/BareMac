@@ -114,43 +114,22 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
-/// A soft, colourful backdrop for glass to sit on. It stays calm in both modes and
-/// switches off under Reduce Transparency.
-struct Backdrop: View {
-    var tint: Color
-
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        if reduceTransparency {
-            Color(nsColor: .windowBackgroundColor)
-        } else {
-            ZStack {
-                Color(nsColor: .windowBackgroundColor)
-                glow(1, center: .topLeading, endRadius: 620)
-                glow(0.7, center: .topTrailing, endRadius: 520)
-                glow(0.6, center: .bottom, endRadius: 700)
-            }
-        }
-    }
-
-    /// One tint wash in the backdrop: the tint at the given share of the
-    /// full strength, fading to clear from the given point.
-    private func glow(_ factor: Double, center: UnitPoint, endRadius: CGFloat) -> RadialGradient {
-        let strength = (colorScheme == .dark ? 0.32 : 0.22) * factor
-        return RadialGradient(colors: [tint.opacity(strength), .clear], center: center, startRadius: 0, endRadius: endRadius)
-    }
-}
-
 extension View {
-    /// Extends a backdrop under the floating glass sidebar on macOS 26.
-    @ViewBuilder
-    func extendsUnderSidebar() -> some View {
-        if #available(macOS 26.0, *) {
-            backgroundExtensionEffect()
-        } else {
-            self
-        }
+    /// BareMac's one surface: smoked glass with a gold edge where the light catches it.
+    /// Tiles, list panels and the menu bar panel all use it.
+    func card(_ radius: CGFloat = 16, isLit: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(shape.fill(LinearGradient(colors: [Neutral.ivory.opacity(isLit ? 0.130 : 0.080), Neutral.ivory.opacity(0.022)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .overlay(shape.strokeBorder(LinearGradient(
+                stops: [.init(color: Neutral.champagne.opacity(isLit ? 0.65 : 0.32), location: 0), .init(color: Neutral.ivory.opacity(0.05), location: 0.45), .init(color: Neutral.gold.opacity(isLit ? 0.45 : 0.16), location: 1)],
+                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+    }
+
+    /// A row in a list of places: gold glass, dimmed, when it's the one you're in.
+    func rowHighlight(_ isOn: Bool, radius: CGFloat = 10) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(shape.fill(Neutral.goldFill).opacity(isOn ? 0.20 : 0))
+            .overlay(shape.strokeBorder(Neutral.gold.opacity(isOn ? 0.38 : 0), lineWidth: 1))
+            .contentShape(shape)
     }
 }

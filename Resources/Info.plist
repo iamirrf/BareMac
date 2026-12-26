@@ -8,6 +8,8 @@
 	<string>BareMac</string>
 	<key>CFBundleExecutable</key>
 	<string>BareMac</string>
+	<key>NSAccentColorName</key>
+	<string>AccentColor</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
@@ -42,6 +44,8 @@
 	<string>BareMac measures files in Downloads to find large and duplicate files. It reads names, sizes and dates, and nothing ever leaves your Mac.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
 	<string>BareMac measures folders you choose on removable drives for the Space Map. Nothing ever leaves your Mac.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>BareMac asks Finder to empty the Trash only when you choose Empty the Trash in Advanced mode.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
 	<string>BareMac measures folders you choose on network drives for the Space Map. Nothing is sent anywhere.</string>
 </dict>

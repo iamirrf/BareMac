@@ -4,6 +4,7 @@ import SwiftUI
 /// The exact list, freshly measured, shown before anything moves.
 struct ConfirmSheet: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(PathDisplay.key) private var showsPaths = false
 
     var body: some View {
         let clean = model.clean
@@ -11,7 +12,7 @@ struct ConfirmSheet: View {
             switch clean.stage {
             case let .preparing(count):
                 progress(title: "Measuring \(Format.count(count, "item"))…", value: nil,
-                         detail: "BareMac measures everything again right now, so the total you confirm is exact.")
+                         detail: "So the total you confirm is exact.")
             case let .moving(done, total):
                 progress(title: "Moving to the Trash…", value: total > 0 ? Double(done) / Double(total) : nil,
                          detail: "\(done) of \(total)")
@@ -24,7 +25,7 @@ struct ConfirmSheet: View {
             }
         }
         .frame(width: 620)
-        .frame(minHeight: 260, maxHeight: 640)
+        .frame(minHeight: 260, idealHeight: 640, maxHeight: 760)
         .interactiveDismissDisabled(clean.stage != .confirming)
     }
 
@@ -47,7 +48,7 @@ struct ConfirmSheet: View {
     private func confirmation(_ preview: CleanPreview) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(preview.lines.isEmpty ? "Nothing can be moved" : "Move \(Format.bytes(preview.totalBytes)) to the Trash?")
-                .font(.title2.weight(.semibold))
+                .font(.system(size: 26, weight: .light))
             Text(subtitle(preview))
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -56,7 +57,7 @@ struct ConfirmSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)
         .padding(.top, 22)
-        .padding(.bottom, 14)
+        .padding(.bottom, 12)
 
         List {
             if !preview.lines.isEmpty {
@@ -67,12 +68,7 @@ struct ConfirmSheet: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(line.entry.label).lineLimit(1)
                                     .help(line.entry.label)
-                                Text(Format.path(line.entry.url, home: model.environment.home))
-                                    .font(.caption.monospaced())
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                    .help(line.entry.url.path)
+                                PathLine(path: line.entry.url.path)
                             }
                             Spacer()
                             SizeLabel(bytes: line.measurement.allocatedBytes)
@@ -97,19 +93,21 @@ struct ConfirmSheet: View {
                 }
             }
         }
-        .listStyle(.inset(alternatesRowBackgrounds: true))
-        .frame(minHeight: 160)
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .frame(minHeight: 300)
 
-        HStack {
-            Label("Nothing is deleted. You can put it all back.", systemImage: "arrow.uturn.backward")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            Toggle(isOn: $showsPaths) { Text("Show file locations").font(.callout).foregroundStyle(.secondary) }
+                .toggleStyle(.switch)
+                .controlSize(.mini)
             Spacer()
             Button("Cancel") { model.clean.cancel(engine: model.engine) }
+                .clearButton()
                 .keyboardShortcut(.cancelAction)
             if !preview.lines.isEmpty {
                 Button("Move to Trash") { model.clean.confirm(engine: model.engine) }
-                    .prominentButton()
+                    .goldButton()
                     .keyboardShortcut(.defaultAction)
                     .accessibilityLabel("Move \(Format.spokenBytes(preview.totalBytes)) to Trash")
             }
@@ -119,8 +117,8 @@ struct ConfirmSheet: View {
 
     private func subtitle(_ preview: CleanPreview) -> String {
         if preview.lines.isEmpty {
-            return "BareMac checked every item again and none of them can be moved safely. The reasons are below."
+            return "None of these can be moved safely. The reasons are below."
         }
-        return "These \(Format.count(preview.lines.count, "item")) from \(preview.origin) go to the Trash. They stay there until you empty the Trash in Finder, and you can put them back from History at any time."
+        return "Nothing is deleted. You can put it all back from History."
     }
 }

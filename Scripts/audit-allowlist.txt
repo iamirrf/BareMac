@@ -1,0 +1,10 @@
+# Symbols the shipped binary may import. Every entry is a deliberate exception to the
+# safety contract and must be explained here. Format: kind:symbol
+#
+# Advanced mode (off by default) — Shredder overwrites a file, then unlinks it.
+delete:_unlink
+delete:_ftruncate
+#
+# Network check (runs only when the user presses Check Connection) — times one
+# name lookup of www.apple.com. See docs/safety.md.
+network:_getaddrinfo

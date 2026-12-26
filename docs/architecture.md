@@ -46,6 +46,15 @@ website/                  the static marketing site
    `CleanCoordinator`. It asks the engine for a preview, shows `ConfirmSheet`, and on
    confirmation executes, then rescans and reloads History.
 4. Undo and Put Back call `FileEngine.restore` with the logged records.
+5. Smart Scan's Run does the same for what is ticked, and only after you confirm the list
+   runs the quick fixes that are due. Then the section shows its done page.
+
+## Sound and touch
+
+`Support/Feedback.swift` plays every sound and trackpad tap, and only as the answer to
+something you did. Both have a switch in Settings, the sounds also follow the Mac's own
+"Play user interface sound effects", and results that arrive while another app is in front
+stay silent. `Scripts/make-sounds.py` makes the sounds.
 
 ## Concurrency
 
@@ -57,8 +66,8 @@ for cancellation as they walk. UI state lives in `@MainActor @Observable` classe
 ## Liquid Glass
 
 On macOS 26 and later the app uses the system's Liquid Glass (`glassEffect`,
-`GlassEffectContainer` for the morphing Move to Trash bar, `.glass` and `.glassProminent`
-buttons, `backgroundExtensionEffect` under the sidebar). On macOS 14 and 15 the same
+`GlassEffectContainer` for the morphing Move to Trash bar, and the bar at the top). Gold is
+kept for the one thing that is selected or ready to press. On macOS 14 and 15 the same
 views fall back to materials with a soft specular rim. With Reduce Transparency on, every
 glass surface becomes a solid, high-contrast panel; with Reduce Motion on, illustrations
 stop floating and transitions are removed. All of this lives in `Views/Components/Glass.swift`.

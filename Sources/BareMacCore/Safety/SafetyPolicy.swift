@@ -196,6 +196,14 @@ public struct SafetyPolicy: Sendable {
 
         case .userFile:
             return evaluateUserFile(path, status: status)
+
+        case .developerCache:
+            guard status.isDirectory, let components = homeComponents(path),
+                  DeveloperZone.all.contains(where: { $0.accepts(components) })
+            else {
+                return .denied("BareMac only moves developer files from the tool folders it knows.")
+            }
+            return .allowed
         }
     }
 

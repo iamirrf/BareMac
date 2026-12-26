@@ -31,9 +31,7 @@ shown, and everything it moves can be put back.
 ## What's new
 
 The current version is **2.1.0**, with a new design, Smart Scan, Protection, Memory,
-Maintenance and a menu bar panel. Follow [Install](#install) to get it. Its code is on the
-[`redesign/mono-glass`](https://github.com/iamirrf/BareMac/tree/redesign/mono-glass)
-branch; `main` still holds 1.0.0.
+Maintenance and a menu bar panel. Follow [Install](#install) to get it.
 
 **December 2026 — accessibility and transparency pass** (30+ merged pull requests):
 
@@ -68,9 +66,8 @@ Empty the Trash. Each shows its exact command first; macOS asks for the password
 that one run through its own prompt, and nothing stays installed. The source tests
 allow administrator rights in exactly one file, `AdminRunner.swift`.
 
-The details live in
-[How BareMac stays safe](https://github.com/iamirrf/BareMac/blob/redesign/mono-glass/docs/safety.md):
-each promise, the code that keeps it, and the tests that prove it.
+The details live in [How BareMac stays safe](docs/safety.md): each promise, the code
+that keeps it, and the tests that prove it.
 
 ## Why BareMac
 
@@ -138,8 +135,9 @@ There are no prebuilt downloads yet. These steps build and install the latest ve
 **2.1.0**. It takes a few minutes and needs Xcode 26 or later:
 
 ```bash
-git clone --branch redesign/mono-glass https://github.com/iamirrf/BareMac.git BareMac-2.1.0
-cd BareMac-2.1.0
+git clone https://github.com/iamirrf/BareMac.git
+cd BareMac
+git pull                      # updates the folder if you already had one
 Scripts/build-app.sh --adhoc  # builds dist/BareMac.app, ad-hoc signed
 open dist                     # shows BareMac.app in Finder
 ```
@@ -153,8 +151,8 @@ Requirements: Xcode 26 or later (Swift 6.2+). The app runs on macOS 14 and later
 Apple silicon and Intel. Liquid Glass appears on macOS 26 and later.
 
 ```bash
-git clone --branch redesign/mono-glass https://github.com/iamirrf/BareMac.git BareMac-2.1.0
-cd BareMac-2.1.0
+git clone https://github.com/iamirrf/BareMac.git
+cd BareMac
 swift test                    # every scanner, engine and safety test
 Scripts/build-app.sh --adhoc  # builds dist/BareMac.app, ad-hoc signed
 open dist/BareMac.app
@@ -185,6 +183,17 @@ You can also open `Package.swift` in Xcode and run the `BareMac` scheme.
 Issues and pull requests are welcome. If you are planning a bigger change, open an
 issue first so we can talk through the approach. Anything that touches files has to
 keep the safety contract above, and the tests have to prove it.
+
+## Acknowledgements
+
+The optional menu bar numbers follow the look of [Stats](https://github.com/exelban/stats)
+(MIT). [Mole](https://github.com/tw93/Mole), [Pearcleaner](https://github.com/alienator88/Pearcleaner)
+and [PureMac](https://github.com/momenbasel/PureMac) gave ideas for what to look for; no code
+was taken from them.
+
+Everything you see and hear is BareMac's own: the 3D objects and the icon are rendered by
+`Scripts/icons3d/render.swift` and `Scripts/make-icon.py`, and the sounds are synthesised by
+`Scripts/make-sounds.py`.
 
 ## License
 

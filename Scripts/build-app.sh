@@ -48,12 +48,21 @@ cp "$BIN_DIR/BareMac" "$APP/Contents/MacOS/BareMac"
 sed -e "s/\$(MARKETING_VERSION)/$VERSION/" -e "s/\$(CURRENT_PROJECT_VERSION)/$BUILD_NUMBER/" Resources/Info.plist > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
+# The section objects, rendered by Scripts/icons3d/render.swift.
+cp -R Resources/Objects "$APP/Contents/Resources/Objects"
+cp -R Resources/Sounds "$APP/Contents/Resources/Sounds"
+
 # App icon: an Icon Composer document if there is one, else a plain .icns.
 if [[ -d Resources/AppIcon.icon ]]; then
   TMP="$(mktemp -d)"
-  xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --platform macosx \
-    --minimum-deployment-target 14.0 --app-icon AppIcon --include-all-app-icons \
-    --output-partial-info-plist "$TMP/partial.plist" --output-format human-readable-text >/dev/null
+  # macOS 26 draws the layers as real Liquid Glass. If this Xcode can't compile
+  # the document, fall back to the flat .icns so the app always has an icon.
+  if ! xcrun actool Resources/AppIcon.icon Resources/Accent.xcassets --compile "$APP/Contents/Resources" --platform macosx \
+    --minimum-deployment-target 14.0 --app-icon AppIcon --include-all-app-icons --accent-color AccentColor \
+    --output-partial-info-plist "$TMP/partial.plist" --output-format human-readable-text; then
+    echo "warning: actool couldn't compile AppIcon.icon; using AppIcon.icns" >&2
+  fi
+  [[ -f "$APP/Contents/Resources/AppIcon.icns" ]] || cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
   rm -rf "$TMP"
 elif [[ -f Resources/AppIcon.icns ]]; then
   cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"

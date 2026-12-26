@@ -63,6 +63,33 @@ final class SystemJunkStore: Checklist {
     }
 }
 
+// MARK: - Developer & AI
+
+@MainActor @Observable
+final class DeveloperStore: Checklist {
+    let task = ScanTask<DeveloperJunkResult>()
+    var checked: Set<String> = []
+
+    var result: DeveloperJunkResult? { task.value }
+    var items: [FoundItem] { result?.allItems ?? [] }
+    var checkedItems: [FoundItem] { items.filter { isChecked($0) } }
+    var checkedBytes: Int64 { checkedItems.totalBytes }
+
+    func scan(_ context: ScanContext) {
+        let scanner = DeveloperJunkScanner(
+            environment: context.environment, policy: context.policy, inventory: context.inventory,
+            runningBundleIdentifiers: context.runningApps, ignored: context.ignored
+        )
+        task.run({ progress in try await scanner.scan(progress: progress) }) { [weak self] result in
+            self?.checkSuggested(in: result.allItems)
+        }
+    }
+
+    func request() -> CleanRequest {
+        CleanRequest(origin: Module.developer.title, entries: checkedItems.map(CleanRequest.Entry.init))
+    }
+}
+
 // MARK: - App Leftovers
 
 @MainActor @Observable
@@ -92,13 +119,65 @@ final class LeftoversStore: Checklist {
     }
 }
 
+// MARK: - Installers
+
+@MainActor @Observable
+final class InstallersStore: Checklist {
+    let task = ScanTask<InstallersResult>()
+    var checked: Set<String> = []
+
+    var result: InstallersResult? { task.value }
+    var items: [FoundItem] { result?.items ?? [] }
+    var checkedItems: [FoundItem] { items.filter { isChecked($0) } }
+    var checkedBytes: Int64 { checkedItems.totalBytes }
+
+    func scan(_ context: ScanContext) {
+        let scanner = InstallersScanner(environment: context.environment, policy: context.policy, ignored: context.ignored)
+        task.run({ progress in try await scanner.scan(progress: progress) }) { [weak self] result in
+            guard let self else { return }
+            // Nothing is ticked for you, and a rescan keeps what you ticked.
+            self.checked.formIntersection(result.items.map(\.id))
+        }
+    }
+
+    func request() -> CleanRequest {
+        CleanRequest(origin: Module.installers.title, entries: checkedItems.map(CleanRequest.Entry.init))
+    }
+}
+
 // MARK: - Uninstaller
 
 @MainActor @Observable
 final class UninstallerStore: Checklist {
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All", unused = "Unused", appStore = "App Store", intel = "Intel"
+        var id: String { rawValue }
+    }
+
     let footprint = ScanTask<AppFootprint>()
     var checked: Set<String> = []
     var search = ""
+    var filter: Filter = .all
+    /// Read in the background after the app list loads, keyed by app path.
+    private(set) var facts: [String: AppFacts] = [:]
+    private(set) var isReadingFacts = false
+
+    /// Reads what isn't known yet, or everything again after a scan.
+    func loadFacts(_ context: ScanContext, refresh: Bool = false) {
+        let apps = (context.inventory?.apps ?? []).filter { refresh || facts[$0.id] == nil }
+        guard !apps.isEmpty else { return }
+        isReadingFacts = true
+        let home = context.environment.home, access = context.hasFullDiskAccess, running = context.runningApps
+        Task {
+            let read = await Task.detached(priority: .utility) {
+                Dictionary(uniqueKeysWithValues: apps.map { app in
+                    (app.id, AppFacts.read(app, home: home, hasFullDiskAccess: access, isRunning: running.contains(app.bundleIdentifier)))
+                })
+            }.value
+            facts.merge(read) { _, new in new }
+            isReadingFacts = false
+        }
+    }
     private(set) var selectedAppID: String?
 
     var result: AppFootprint? { footprint.value }
@@ -109,9 +188,21 @@ final class UninstallerStore: Checklist {
     func apps(_ context: ScanContext) -> [InstalledApp] {
         guard let inventory = context.inventory else { return [] }
         let all = AppFootprintScanner(environment: context.environment, policy: context.policy, inventory: inventory).uninstallableApps()
+        let filtered = all.filter { matches(filter, $0) }
         let query = search.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return all }
-        return all.filter { $0.name.localizedCaseInsensitiveContains(query) || $0.bundleIdentifier.localizedCaseInsensitiveContains(query) }
+        guard !query.isEmpty else { return filtered }
+        return filtered.filter { $0.name.localizedCaseInsensitiveContains(query) || $0.bundleIdentifier.localizedCaseInsensitiveContains(query) }
+    }
+
+    func count(_ filter: Filter, in apps: [InstalledApp]) -> Int { apps.count { matches(filter, $0) } }
+
+    private func matches(_ filter: Filter, _ app: InstalledApp) -> Bool {
+        switch filter {
+        case .all: true
+        case .unused: facts[app.id]?.isUnused() ?? false
+        case .appStore: facts[app.id]?.source == .appStore
+        case .intel: facts[app.id]?.isIntelOnly ?? false
+        }
     }
 
     func select(_ app: InstalledApp, context: ScanContext) {

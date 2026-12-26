@@ -12,26 +12,24 @@ struct TrashView: View {
             state: state,
             headline: store.result.flatMap { result in
                 result.isReadable
-                    ? Headline(bytes: result.total.allocatedBytes, caption: "in your Trash. It's freed only when you empty the Trash in Finder — BareMac never empties it.")
-                    : Headline(bytes: result.movedByBareMacBytes, caption: "that BareMac put in the Trash. Give it Full Disk Access to see everything else there.")
+                    ? Headline(bytes: result.total.allocatedBytes, caption: "in the Trash")
+                    : Headline(bytes: result.movedByBareMacBytes, caption: "moved here by BareMac")
             },
             copy: ModuleCopy(
                 readyTitle: "See what's in your Trash",
-                readyMessage: "BareMac shows what the Trash holds and how much space it uses. It never empties it.",
+                readyMessage: "BareMac shows what the Trash holds and how much space it uses.",
                 emptyTitle: "The Trash is empty",
-                emptyMessage: "There's nothing in your Trash.",
-                emptySymbol: "trash",
-                accents: ["checkmark", "sparkle"]
+                emptyMessage: "There's nothing in your Trash.", emptySymbol: "trash"
             ),
             rescanProgress: store.task.isRunning && store.result != nil ? store.task.progress : nil
         ) {
             Button("Open Trash in Finder") { Workspace.openTrash(home: model.environment.home) }
-                .secondaryButton()
+                .clearButton()
         } content: {
             if let result = store.result {
                 List {
                     if !result.isReadable {
-                        PermissionBanner(title: "macOS hides the Trash from apps", message: "To show what's in your Trash and its size, give BareMac Full Disk Access. BareMac still knows what it moved there itself.")
+                        PermissionBanner(title: "macOS is hiding the rest of the Trash")
                             .listRowSeparator(.hidden)
                     }
                     if !result.movedByBareMac.isEmpty {
@@ -42,20 +40,18 @@ struct TrashView: View {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(record.label).lineLimit(1)
                                             .help(record.label)
-                                        Text("From \(Format.path(record.originalPath, home: model.environment.home)) · \(Format.relative(record.date))")
-                                            .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                                            .help(record.originalPath)
+                                        PathLine(path: record.originalPath)
                                     }
                                     Spacer()
                                     SizeLabel(bytes: record.bytes)
                                     Button("Put Back") { model.restore([record]) }
-                                        .secondaryButton()
+                                        .clearButton()
                                         .accessibilityLabel("Put back \(record.label)")
                                 }
                                 .accessibilityElement(children: .combine)
                             }
                         } header: {
-                            SectionTitle(title: "Moved here by BareMac", subtitle: "Put any of these back where they were.", bytes: result.movedByBareMacBytes)
+                            SectionTitle(title: "Moved here by BareMac", subtitle: nil, bytes: result.movedByBareMacBytes)
                         }
                     }
                     if result.isReadable && !result.items.isEmpty {
@@ -66,7 +62,6 @@ struct TrashView: View {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(item.name).lineLimit(1)
                                             .help(item.name)
-                                        Text(Format.count(item.measurement.fileCount, "file")).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                     SizeLabel(bytes: item.bytes, isComplete: item.measurement.isComplete)
@@ -75,7 +70,7 @@ struct TrashView: View {
                                 .accessibilityElement(children: .combine)
                             }
                         } header: {
-                            SectionTitle(title: "Everything in the Trash", subtitle: "View only. Empty the Trash in Finder when you're ready.", bytes: result.total.allocatedBytes)
+                            SectionTitle(title: "Everything in the Trash", subtitle: nil, bytes: result.total.allocatedBytes)
                         }
                     }
                 }
@@ -99,30 +94,24 @@ struct StartupItemsView: View {
             state: state,
             headline: store.result.map { result in
                 let on = result.userAgents.filter { $0.isEnabled == true }.count
-                return Headline(bytes: nil, text: "\(result.userAgents.count + result.systemAgents.count + result.systemDaemons.count + result.loginHelpers.count)", caption: "background items. \(on) of your own are turned on.")
+                return Headline(text: "\(on)", caption: on == 1 ? "starts when you log in" : "start when you log in")
             },
             copy: ModuleCopy(
                 readyTitle: "See what starts when you log in",
                 readyMessage: "BareMac lists background items in plain words. You can turn your own off and on again; items for all users are changed in System Settings.",
                 emptyTitle: "No background items",
-                emptyMessage: "Nothing is set up to start in the background.",
-                emptySymbol: "power",
-                accents: ["clock", "gearshape"]
+                emptyMessage: "Nothing is set up to start in the background.", emptySymbol: "power"
             ),
             rescanProgress: store.task.isRunning && store.result != nil ? store.task.progress : nil
         ) {
-            Button("Login Items Settings…") { Workspace.openLoginItemsSettings() }
-                .secondaryButton()
+            Button("Login Items…") { Workspace.openLoginItemsSettings() }
+                .clearButton()
         } content: {
             if let result = store.result {
                 List {
-                    StartupSection(title: "Your background items", subtitle: "Started for you when you log in. Turning one off stops it now and at every login. You can turn it back on anytime.", items: result.userAgents)
-                    StartupSection(title: "For all users", subtitle: "Installed for everyone on this Mac. Change these in System Settings › General › Login Items.", items: result.systemAgents + result.systemDaemons)
-                    StartupSection(title: "Apps with login helpers", subtitle: "These apps include a helper that can open when you log in. macOS manages whether it does.", items: result.loginHelpers)
-                    Section {
-                        Label("Apps that open when you log in are listed in System Settings › General › Login Items.", systemImage: "info.circle")
-                            .font(.callout).foregroundStyle(.secondary)
-                    }
+                    StartupSection(title: "Yours", subtitle: nil, items: result.userAgents)
+                    StartupSection(title: "For everyone on this Mac", subtitle: nil, items: result.systemAgents + result.systemDaemons)
+                    StartupSection(title: "Apps with helpers", subtitle: nil, items: result.loginHelpers)
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
@@ -151,7 +140,7 @@ struct StartupItemsView: View {
 
 private struct StartupSection: View {
     let title: String
-    let subtitle: String
+    let subtitle: String?
     let items: [StartupItem]
 
     var body: some View {
@@ -175,15 +164,9 @@ private struct StartupRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.displayName).font(.body.weight(.medium)).lineLimit(1)
-                    if item.isLoaded == true { Tag(text: "Running", tint: .green) }
-                    if !item.programExists { Tag(text: "Program missing", tint: .orange) }
+                    if !item.programExists { Tag(text: "App is gone", tint: Neutral.ochre) }
                 }
-                Text(item.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
-                Text(item.label).font(.caption.monospaced()).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
-                .help(item.label)
-                if let note = item.managementNote {
-                    Text(note).font(.caption).foregroundStyle(.secondary)
-                }
+                if let plist = item.plistURL { PathLine(path: plist.path) }
             }
             Spacer()
             if item.canToggle {
@@ -206,6 +189,8 @@ private struct StartupRow: View {
             }
         }
         .padding(.vertical, 4)
+        .listRowSeparator(.hidden)
+        .help([item.summary, item.managementNote].compactMap { $0 }.joined(separator: "\n"))
         .contextMenu {
             if let plist = item.plistURL { ItemMenu(url: plist) }
         }

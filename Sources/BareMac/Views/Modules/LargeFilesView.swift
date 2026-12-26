@@ -20,12 +20,20 @@ struct LargeFilesView: View {
                 readyTitle: "Find your biggest files",
                 readyMessage: "BareMac looks through your home folder, but not your Library or hidden folders. macOS may ask before BareMac looks in Desktop, Documents or Downloads. BareMac only reads names, sizes and dates.",
                 emptyTitle: "No files over \(Format.bytes(Int64(store.minimumMB) * 1_000_000))",
-                emptyMessage: "Try a smaller size in the menu above.",
-                accents: ["film", "doc.zipper", "opticaldisc"]
+                emptyMessage: "Try a smaller size in the menu above."
             ),
             rescanProgress: store.task.isRunning && store.result != nil ? store.task.progress : nil
         ) {
+            if let result = store.result, !result.unreadableFolders.isEmpty || result.datalessSkipped > 0 {
+                Image(systemName: "info.circle").foregroundStyle(.secondary).help(footnote(result)).accessibilityLabel(footnote(result))
+            }
             filters(store: store)
+            Button { previewURL = rows.first(where: { highlighted.contains($0.id) })?.file.item.url } label: { Image(systemName: "eye") }
+                .buttonStyle(QuietStyle())
+                .keyboardShortcut("y")
+                .disabled(highlighted.isEmpty)
+                .help("Quick Look (⌘Y)")
+                .accessibilityLabel("Quick Look")
         } content: {
             Table(rows, selection: $highlighted, sortOrder: $sortOrder) {
                 TableColumn("") { (row: LargeFileRow) in
@@ -44,13 +52,6 @@ struct LargeFilesView: View {
                     LastOpenedCell(date: row.file.lastOpened)
                 }
                 .width(min: 110, ideal: 130)
-                TableColumn("Kind", value: \LargeFileRow.kindTitle) { (row: LargeFileRow) in
-                    Text(row.kindTitle).foregroundStyle(.secondary)
-                }
-                .width(min: 80, ideal: 100)
-                TableColumn("Folder", value: \LargeFileRow.folder) { (row: LargeFileRow) in
-                    FolderCell(path: row.folder, home: model.environment.home)
-                }
             }
             .contextMenu(forSelectionType: String.self) { ids in
                 if let id = ids.first, let row = rows.first(where: { $0.id == id }) {
@@ -67,28 +68,13 @@ struct LargeFilesView: View {
                 return .handled
             }
             .quickLookPreview($previewURL, in: rows.map(\.file.item.url))
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if let result = store.result, !result.unreadableFolders.isEmpty || result.datalessSkipped > 0 {
-                    footnote(result)
-                }
-            }
-        }
-        .toolbar {
-            ToolbarItem {
-                Button {
-                    previewURL = rows.first(where: { highlighted.contains($0.id) })?.file.item.url
-                } label: {
-                    Label("Quick Look", systemImage: "eye")
-                }
-                .keyboardShortcut("y")
-                .disabled(highlighted.isEmpty)
-                .help("Quick Look (⌘Y)")
-            }
+            .scrollContentBackground(.hidden)
+            .alternatingRowBackgrounds(.disabled)
         }
     }
 
     private func caption(_ count: Int) -> String {
-        "in \(Format.count(count, "file")) over \(Format.bytes(Int64(model.largeFiles.scannedMinimumMB ?? model.largeFiles.minimumMB) * 1_000_000)). Space (or the checkbox) includes a file; ⌘Y previews it."
+        "in \(Format.count(count, "file"))"
     }
 
     @ViewBuilder
@@ -100,7 +86,7 @@ struct LargeFilesView: View {
                     Text(Format.bytes(Int64(value) * 1_000_000)).tag(value)
                 }
             }
-            .frame(width: 170)
+            .frame(width: 104)
             .onChange(of: store.minimumMB) { model.scan(.largeFiles) }
             Picker("Not opened in", selection: $store.notUsedMonths) {
                 Text("Any time").tag(0)
@@ -109,20 +95,20 @@ struct LargeFilesView: View {
                 Text("1 year").tag(12)
                 Text("2 years").tag(24)
             }
-            .frame(width: 190)
+            .frame(width: 116)
             Picker("Kind", selection: $store.kind) {
                 Text("All kinds").tag(FileKind?.none)
                 ForEach(FileKind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(FileKind?.some(kind))
                 }
             }
-            .frame(width: 150)
+            .frame(width: 112)
         }
         .labelsHidden()
         .controlSize(.regular)
     }
 
-    private func footnote(_ result: LargeFilesResult) -> some View {
+    private func footnote(_ result: LargeFilesResult) -> String {
         var parts: [String] = []
         if !result.unreadableFolders.isEmpty {
             parts.append("macOS didn't let BareMac look in \(result.unreadableFolders.map { ($0 as NSString).lastPathComponent }.prefix(3).joined(separator: ", ")).")
@@ -130,12 +116,7 @@ struct LargeFilesView: View {
         if result.datalessSkipped > 0 {
             parts.append("\(Format.count(result.datalessSkipped, "file")) stored only in iCloud were skipped, so nothing was downloaded.")
         }
-        return Label(parts.joined(separator: " "), systemImage: "info.circle")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+        return parts.joined(separator: " ")
     }
 }
 
@@ -145,7 +126,7 @@ private struct LargeFileCheckbox: View {
 
     var body: some View {
         Toggle(isOn: Binding(get: { store.isChecked(row.file.item) }, set: { _ in store.toggle(row.file.item) })) { EmptyView() }
-            .toggleStyle(.checkbox)
+            .toggleStyle(NeutralCheck())
             .labelsHidden()
             .accessibilityLabel("Include \(row.name)")
     }
@@ -157,10 +138,12 @@ private struct LargeFileNameCell: View {
     var body: some View {
         HStack(spacing: 8) {
             ItemIcon(url: row.file.item.url, size: 20)
-            Text(row.name).lineLimit(1).truncationMode(.middle)
-                .help(row.file.item.url.path)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(row.name).lineLimit(1).truncationMode(.middle).help("\(row.kindTitle) in \(row.file.item.url.deletingLastPathComponent().lastPathComponent)")
+                PathLine(path: row.folder)
+            }
             if row.file.sharesStorage {
-                Tag(text: "Shares storage", tint: .blue)
+                Tag(text: "Shares storage")
                     .help("This file is an APFS clone. Moving it frees only \(Format.bytes(row.file.reclaimableBytes)).")
             }
         }
@@ -176,20 +159,6 @@ private struct LastOpenedCell: View {
         } else {
             Text("Not recorded").foregroundStyle(.tertiary).help("macOS hasn't recorded when this file was last opened.")
         }
-    }
-}
-
-private struct FolderCell: View {
-    let path: String
-    let home: URL
-
-    var body: some View {
-        Text(Format.path(path, home: home))
-            .font(.callout.monospaced())
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .help(path)
     }
 }
 
@@ -218,13 +187,12 @@ struct DuplicatesView: View {
         ModuleScaffold(
             module: .duplicates,
             state: state,
-            headline: store.result.map { Headline(bytes: $0.reclaimableBytes, caption: "in extra copies across \(Format.count($0.groups.count, "group")) of identical files. The newest copy of each always stays.") },
+            headline: store.result.map { Headline(bytes: $0.reclaimableBytes, caption: "in extra copies") },
             copy: ModuleCopy(
-                readyTitle: "Find files that are exactly the same",
+                readyTitle: "Find exact copies",
                 readyMessage: "BareMac compares sizes first, then the contents byte for byte with a secure hash, so only true copies are grouped. The newest copy is always kept.",
                 emptyTitle: "No duplicates",
-                emptyMessage: "No two files in your home folder have the same content.",
-                accents: ["doc.on.doc", "equal.circle", "photo"]
+                emptyMessage: "No two files in your home folder have the same content."
             ),
             rescanProgress: store.task.isRunning && store.result != nil ? store.task.progress : nil
         ) {
@@ -235,14 +203,12 @@ struct DuplicatesView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 170)
+                .frame(width: 150)
                 .onChange(of: store.minimumKB) { model.scan(.duplicates) }
-                Button("Select Suggested") { store.selectSuggested() }
-                    .secondaryButton()
+                Button(store.checked.isEmpty ? "Select Copies" : "Deselect All") { if store.checked.isEmpty { store.selectSuggested() } else { store.deselectAll() } }
+                    .clearButton()
                     .disabled(store.result == nil)
-                Button("Deselect All") { store.deselectAll() }
-                    .secondaryButton()
-                    .disabled(store.checked.isEmpty)
+                    .help("The newest copy of each file always stays.")
             }
         } content: {
             List {
@@ -289,24 +255,20 @@ private struct DuplicateRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Toggle(isOn: Binding(get: { isChecked }, set: { _ in onToggle() })) { EmptyView() }
-                .toggleStyle(.checkbox)
+                .toggleStyle(NeutralCheck())
                 .labelsHidden()
                 .disabled(!canCheck && !isChecked)
                 .help(canCheck || isChecked ? "Include this copy" : "At least one copy always stays.")
                 .accessibilityLabel("Include this copy")
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(Format.path(file.item.url.deletingLastPathComponent(), home: model.environment.home))
-                        .font(.callout.monospaced())
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(file.item.url.deletingLastPathComponent().path)
-                    if isKeeper { Tag(text: "Newest · keep", symbol: "star.fill", tint: .green) }
-                    if file.sharesStorage { Tag(text: "Shares storage", tint: .blue) }
+                    // The folder's own name is what tells copies apart.
+                    Text("In \(file.item.url.deletingLastPathComponent().lastPathComponent)").lineLimit(1)
+                        .help("Changed \(Format.dateTime(file.modified))")
+                    if isKeeper { Tag(text: "Keep", tint: Neutral.ivory) }
+                    if file.sharesStorage { Tag(text: "Shares storage") }
                 }
-                Text("Changed \(Format.dateTime(file.modified))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                PathLine(path: file.item.url.deletingLastPathComponent().path)
                 if let note = file.item.note {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }

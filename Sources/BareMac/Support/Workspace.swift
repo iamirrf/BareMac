@@ -13,7 +13,7 @@ enum Workspace {
         NSWorkspace.shared.open(url)
     }
 
-    /// The three settings shortcuts below open a System Settings page
+    /// The settings shortcuts below open a System Settings page
     /// through the same open path as everything else in this enum.
     static func openFullDiskAccessSettings() {
         open(Permissions.fullDiskAccessSettingsURL)
@@ -25,6 +25,21 @@ enum Workspace {
 
     static func openLoginItemsSettings() {
         open(Permissions.loginItemsSettingsURL)
+    }
+
+    static func openBatterySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") { open(url) }
+    }
+
+    static func openWiFiSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.wifi-settings-extension") { open(url) }
+    }
+
+    /// One pane of Privacy & Security, for example "Privacy_Camera".
+    static func openPrivacySettings(anchor: String) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
+            open(url)
+        }
     }
 
     static func openTrash(home: URL) {
