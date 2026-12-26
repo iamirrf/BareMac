@@ -29,7 +29,7 @@ shown, and everything it moves can be put back.
 BareMac is built on promises, and each one is enforced in code and proven by tests.
 
 1. **Trash only.** BareMac never permanently deletes anything, and it never empties the Trash.
-2. **Zero network.** No analytics, no update checks, no license checks. Not a single connection.
+2. **Zero network.** No analytics, no update checks, no license checks. The only connection is the network check, which runs only when you press it.
 3. **No privileges.** No helper tool, no `sudo`, nothing outside your own files.
 4. **Measured bytes only.** Every size comes from measuring the files. No estimates, no "junk found" theater.
 5. **Preview before action.** Nothing moves until you see the exact list and confirm. Every action is logged and can be restored.
@@ -86,8 +86,8 @@ Requirements: Xcode 26 or later (Swift 6.2+). The app runs on macOS 14 and later
 Apple silicon and Intel. Liquid Glass appears on macOS 26 and later.
 
 ```bash
-git clone https://github.com/iamirrf/BareMac.git
-cd BareMac
+git clone --branch redesign/mono-glass https://github.com/iamirrf/BareMac.git BareMac-2.1.0
+cd BareMac-2.1.0
 swift test                    # every scanner, engine and safety test
 Scripts/build-app.sh --adhoc  # builds dist/BareMac.app, ad-hoc signed
 open dist/BareMac.app
