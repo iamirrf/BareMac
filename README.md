@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="website/assets/screens/overview.png" width="880" alt="BareMac Overview: disk space measured live, what can be moved to the Trash, and the size of the Trash">
+  <img src="website/assets/screens/overview.webp" width="880" alt="BareMac Smart Scan: what can be cleaned, protection, speed, apps and free space on one screen">
 </p>
 
 BareMac shows you exactly what is taking space on your Mac, explains every item in
@@ -106,26 +106,28 @@ Most cleaners ask you to trust them. BareMac is built so you don't have to:
 
 ## Screenshots
 
+Taken with made-up example files.
+
 <table>
   <tr>
-    <td><img src="website/assets/screens/systemJunk.png" alt="System Junk: caches, logs and damaged settings, each measured with its exact path"></td>
-    <td><img src="website/assets/screens/spaceMap.png" alt="Space Map: a treemap of the biggest folders on the disk"></td>
+    <td><img src="website/assets/screens/systemJunk.webp" alt="System Junk: caches, logs and damaged settings, each one measured"></td>
+    <td><img src="website/assets/screens/spaceMap.webp" alt="Space Map: a treemap of the biggest folders on the disk"></td>
   </tr>
   <tr>
-    <td><img src="website/assets/screens/uninstaller.png" alt="Uninstaller: an app together with every file it made, ready to move to the Trash"></td>
-    <td><img src="website/assets/screens/duplicates.png" alt="Duplicates: byte-identical files grouped together, with the newest copy kept"></td>
+    <td><img src="website/assets/screens/uninstaller.webp" alt="Uninstaller: an app together with every file it made, ready to move to the Trash"></td>
+    <td><img src="website/assets/screens/duplicates.webp" alt="Duplicates: byte-identical files grouped together, with the newest copy kept"></td>
   </tr>
   <tr>
-    <td><img src="website/assets/screens/largeFiles.png" alt="Large and Old Files: the biggest files with last-opened dates and kinds"></td>
-    <td><img src="website/assets/screens/leftovers.png" alt="App Leftovers: files left behind by removed apps, matched by app ID and shown with the app's name"></td>
+    <td><img src="website/assets/screens/largeFiles.webp" alt="Large and Old Files: the biggest files with last-opened dates and kinds"></td>
+    <td><img src="website/assets/screens/leftovers.webp" alt="App Leftovers: files left behind by removed apps, matched by app ID and shown with the app's name"></td>
   </tr>
   <tr>
-    <td><img src="website/assets/screens/trash.png" alt="Trash: what is in the Trash and how much it holds, view only"></td>
-    <td><img src="website/assets/screens/startupItems.png" alt="Startup Items: background items explained in plain words, with on and off switches"></td>
+    <td><img src="website/assets/screens/trash.webp" alt="Trash: what is in the Trash and how much it holds, view only"></td>
+    <td><img src="website/assets/screens/startupItems.webp" alt="Startup Items: background items explained in plain words, with on and off switches"></td>
   </tr>
   <tr>
-    <td><img src="website/assets/screens/history.png" alt="History: every action BareMac took, each one with Put Back"></td>
-    <td></td>
+    <td><img src="website/assets/screens/history.webp" alt="History: every action BareMac took, each one with Put Back"></td>
+    <td><img src="website/assets/screens/cleanup.webp" alt="Cleanup: junk, developer files, leftovers, installers and the Trash, each with its size"></td>
   </tr>
 </table>
 
