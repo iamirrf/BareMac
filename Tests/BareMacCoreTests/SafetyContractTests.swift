@@ -50,7 +50,8 @@ struct SafetyContractTests {
     func noDeletion() {
         for pattern in [#"removeItem\s*\("#, #"\bunlink\s*\("#, #"\brmdir\s*\("#, #"\bremovefile\s*\("#,
                         #"\bDarwin\.remove\s*\("#, #"\btruncate\s*\("#, #"\bexchangedata\s*\("#, #"\brm\s+-"#] {
-            #expect(Self.files(matching: pattern).isEmpty, "found \(pattern) in \(Self.files(matching: pattern))")
+            let found = Self.files(matching: pattern)
+            #expect(found.isEmpty, "found \(pattern) in \(found)")
         }
     }
 
@@ -96,7 +97,8 @@ struct SafetyContractTests {
     func noPrivileges() {
         for pattern in [#"\bsudo\b"#, #"AuthorizationExecuteWithPrivileges"#, #"AuthorizationCreate"#, #"SMJobBless"#,
                         #"SMAppService\.daemon"#, #"\bsetuid\s*\("#] {
-            #expect(Self.files(matching: pattern).isEmpty, "found \(pattern) in \(Self.files(matching: pattern))")
+            let found = Self.files(matching: pattern)
+            #expect(found.isEmpty, "found \(pattern) in \(found)")
         }
         let admin = Self.files(matching: #"with administrator privileges"#)
         #expect(admin == [Self.adminRunner], "administrator rights requested outside AdminRunner: \(admin)")
