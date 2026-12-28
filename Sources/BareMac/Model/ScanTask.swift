@@ -12,18 +12,26 @@ final class ScanTask<Value: Sendable> {
         case idle, running, finished, failed
     }
 
+    /// Where the scan stands right now, from idle through running to a finished or failed end.
     private(set) var status: Status = .idle
+    /// The latest progress update from the running scan, cleared when the scan ends.
     private(set) var progress: ScanProgress?
+    /// The last finished result. It survives a rescan on purpose, so screens keep showing the previous result until the new one lands.
     private(set) var value: Value?
+    /// A plain words description of the last failure, cleared when a new scan starts.
     private(set) var errorMessage: String?
+    /// When the last scan finished, cleared by a reset.
     private(set) var finishedAt: Date?
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
+    /// True while a scan is running.
     var isRunning: Bool { status == .running }
+    /// True once any scan has produced a result worth showing.
     var hasValue: Bool { value != nil }
 
+    /// Starts a scan, cancelling the previous one. Updates and the final result only land while this run is still the latest generation, so a slow older scan can never overwrite a newer one.
     func run(
         _ work: @escaping @Sendable (@escaping ProgressHandler) async throws -> Value,
         onFinish: (@MainActor (Value) -> Void)? = nil
@@ -62,11 +70,13 @@ final class ScanTask<Value: Sendable> {
         }
     }
 
+    /// Accepts a progress update only from the latest generation and only while that scan is still running.
     private func receive(_ update: ScanProgress, generation expected: Int) {
         guard generation == expected, status == .running else { return }
         progress = update
     }
 
+    /// Cancels the running scan, if any. The published state settles when the cancelled work unwinds.
     func cancel() {
         task?.cancel()
     }
