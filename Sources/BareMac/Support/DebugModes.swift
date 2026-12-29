@@ -172,11 +172,16 @@ enum Snapshotter {
         return nil
     }
 
+    /// Centers the window on the display with the highest backing
+    /// scale factor, so captures render at the sharpest resolution
+    /// available. Does nothing when there is no display to measure.
     private static func placeOnSharpestDisplay(_ window: NSWindow) {
         guard let area = NSScreen.screens.max(by: { $0.backingScaleFactor < $1.backingScaleFactor })?.visibleFrame else { return }
         window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width / 2, y: area.midY - window.frame.height / 2))
     }
 
+    /// A fixed pause before a capture, so animations and layout
+    /// finish and the picture shows the screen at rest.
     private static func settle() async { try? await Task.sleep(for: .seconds(1.2)) }
 
     /// Polls until no module reports a scan in flight, so a capture never
