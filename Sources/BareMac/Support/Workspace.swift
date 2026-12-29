@@ -5,10 +5,12 @@ import SystemConfiguration
 /// Small wrappers around Finder and System Settings. None of them move or change files.
 @MainActor
 enum Workspace {
+    /// Shows the file in Finder, selected, without opening it.
     static func reveal(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
+    /// Opens the URL with whatever app the system has chosen for it.
     static func open(_ url: URL) {
         NSWorkspace.shared.open(url)
     }
@@ -42,10 +44,12 @@ enum Workspace {
         }
     }
 
+    /// Opens the user's Trash folder in Finder. Looking only, nothing is emptied.
     static func openTrash(home: URL) {
         open(LibraryPaths(home: home).trash)
     }
 
+    /// Puts the file's path on the clipboard as plain text.
     static func copyPath(_ url: URL) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(url.path, forType: .string)
