@@ -11,6 +11,8 @@ enum Feedback {
 
     static let soundKey = "playsSounds"
     static let hapticKey = "usesHaptics"
+    /// The Mac's own "Play user interface sound effects" switch.
+    private static let systemSoundEffectsKey = "com.apple.sound.uiaudio.enabled"
     /// Set while screenshots are taken.
     static var isMuted = false
 
@@ -19,7 +21,7 @@ enum Feedback {
     static func play(_ cue: Cue) {
         guard !isMuted else { return }
         if isOn(hapticKey) { touch(cue) }
-        guard isOn(soundKey), isOn("com.apple.sound.uiaudio.enabled"), let sound = sound(cue) else { return }
+        guard isOn(soundKey), isOn(systemSoundEffectsKey), let sound = sound(cue) else { return }
         if sound.isPlaying { sound.stop() }
         sound.play()
     }
