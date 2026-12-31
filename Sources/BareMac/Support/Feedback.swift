@@ -18,6 +18,10 @@ enum Feedback {
 
     private static var loaded: [Cue: NSSound] = [:]
 
+    /// Plays one cue: the haptic tap first, then the sound, and only when
+    /// every switch along the way allows it. The sound switches are the
+    /// app's own playsSounds key and the Mac's UI sound effects switch,
+    /// and a muted run (screenshots) stays silent.
     static func play(_ cue: Cue) {
         guard !isMuted else { return }
         if isOn(hapticKey) { touch(cue) }
@@ -35,6 +39,9 @@ enum Feedback {
     /// "Play user interface sound effects" switch.
     private static func isOn(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 
+    /// The sound for a cue, loaded once and cached. A cue whose wav file
+    /// is missing from the Sounds folder simply has no sound; the haptic
+    /// half of the cue still plays.
     private static func sound(_ cue: Cue) -> NSSound? {
         if let sound = loaded[cue] { return sound }
         guard let url = Bundle.main.url(forResource: cue.rawValue, withExtension: "wav", subdirectory: "Sounds"),
@@ -44,9 +51,14 @@ enum Feedback {
     }
 
     #if DEBUG
+    /// The names of the cues with no usable sound file, for debug builds
+    /// to check the Sounds folder against the cue list.
     static var missing: [String] { Cue.allCases.filter { (sound($0)?.duration ?? 0) <= 0 }.map(\.rawValue) }
     #endif
 
+    /// The trackpad half of a cue. Most cues are a single tap pattern;
+    /// success answers twice, a level change and then, a beat later, an
+    /// alignment tap, so good news feels different from a plain tap.
     private static func touch(_ cue: Cue) {
         let performer = NSHapticFeedbackManager.defaultPerformer
         switch cue {
@@ -65,6 +77,7 @@ enum Feedback {
 
 /// Any clickable thing that draws itself: it gives a little under the pointer and answers.
 struct QuietStyle: ButtonStyle {
+    /// How far the label shrinks while pressed.
     var scale = 0.975
 
     func makeBody(configuration: Configuration) -> some View {
@@ -76,6 +89,8 @@ struct QuietStyle: ButtonStyle {
 }
 
 extension View {
+    /// Plays the tap cue at the moment a press begins, so controls built
+    /// outside QuietStyle answer the same way.
     func answersPress(_ isPressed: Bool) -> some View {
         onChange(of: isPressed) { _, pressed in if pressed { Feedback.play(.tap) } }
     }
