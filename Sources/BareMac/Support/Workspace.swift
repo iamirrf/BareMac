@@ -30,18 +30,24 @@ enum Workspace {
     }
 
     static func openBatterySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") { open(url) }
+        openSettings("x-apple.systempreferences:com.apple.Battery-Settings.extension")
     }
 
     static func openWiFiSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.wifi-settings-extension") { open(url) }
+        openSettings("x-apple.systempreferences:com.apple.wifi-settings-extension")
     }
 
     /// One pane of Privacy & Security, for example "Privacy_Camera".
     static func openPrivacySettings(anchor: String) {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
-            open(url)
-        }
+        openSettings("x-apple.systempreferences:com.apple.preference.security?\(anchor)")
+    }
+
+    /// Builds one System Settings address and opens it through the same
+    /// open path as everything else in this enum. A string that cannot
+    /// form a URL opens nothing, the same quiet outcome the inline
+    /// versions above always had.
+    private static func openSettings(_ string: String) {
+        if let url = URL(string: string) { open(url) }
     }
 
     /// Opens the user's Trash folder in Finder. Looking only, nothing is emptied.
