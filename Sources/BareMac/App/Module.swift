@@ -25,9 +25,15 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    /// The sidebar groups, in display order. Screens are sorted into
+    /// one of these by `section` below; the sidebar renders the groups
+    /// in the order the cases are listed here.
     enum Section: String, CaseIterable, Identifiable {
         case main, clean, protect, speed, apps, files, activity
         var id: String { rawValue }
+        /// The header printed above the group in the sidebar. The main
+        /// group returns nil on purpose: it sits at the very top, so a
+        /// header above it would label the first screens twice.
         var title: String? {
             switch self {
             case .main: nil
